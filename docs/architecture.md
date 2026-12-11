@@ -358,7 +358,7 @@ Rejected: Jotai, Redux Toolkit, Valtio, Mutative.
 
 - **The layer keeps its old font until the new one is ready,** so there's no flash of fallback text. Large fonts show a progress ring.
 - **Static families load per weight on demand,** and the weight control snaps to the weights that exist.
-- **Private family names** (`fy-g-inter`, `fy-l-…`, `fy-f-<hash>`) mean a font installed on the computer can never silently replace the one being tested.
+- **Private family names** (`fy-g-inter`, `fy-l-…`, `fy-f-<hash>`, and `fy-ui` for the UI font) mean a font installed on the computer can never silently replace the one being tested.
 - **If a font can't load,** the layer uses a neutral fallback and the layers panel shows a "Font unavailable offline" warning.
 
 ### Caches
@@ -401,6 +401,30 @@ Rejected: Jotai, Redux Toolkit, Valtio, Mutative.
 - **Tokens live in `@theme`** as CSS variables: colours, spacing, radii, shadows, z-index and durations.
 - **v1 ships a light UI only.** The tokens are ready for a dark theme later.
 - **Helpers:** `clsx` 2.1.1 only. There's no `tailwind-merge` and no `cva`.
+
+### UI font: Inter 4
+
+The app chrome (panels, menus, labels, the font box, tooltips) uses **Inter**. It's what Figma uses, it's built for interfaces, and it stays out of the way of the fonts being tested.
+
+- **Source:** the variable `Inter[opsz,wght].ttf` (4.001) from `google/fonts` (`ofl/inter`), under the SIL Open Font License 1.1. The licence is committed next to the file as `OFL-Inter.txt`.
+- **Why not `@fontsource-variable/inter`:** its subsets drop the features we use (`case`, `zero`, `cv05`) and the shortcut glyphs (⌘ ⇧ ⌥ ⌫ ↵).
+- **One file, made once and committed:** `src/assets/fonts/inter-ui.woff2`, about 73 KB. It has both axes (`wght` 100–900, `opsz` 14–32), Latin plus the shortcut glyphs, and only the features we use. The exact command is in `src/assets/fonts/README.md`:
+
+  ```sh
+  pyftsubset "Inter[opsz,wght].ttf" --flavor=woff2 --output-file=inter-ui.woff2 \
+    --unicodes="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+00D7,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+2303,U+2318,U+2325,U+232B,U+21B5,U+21E5,U+21E7,U+238B,U+2713" \
+    --layout-features="kern,calt,ccmp,locl,mark,mkmk,case,tnum,pnum,zero,cv05,cv08,ss02,frac,numr,dnom"
+  ```
+
+- **Private family name `fy-ui`,** following the convention in section 7. An Inter installed on the computer, or an Inter layer being tested on the canvas, can never change how the UI renders.
+- **Loading:** the `@font-face` lives in the app CSS, so Vite hashes the file and it lands in the precache (section 9). `/canvas` preloads it. `font-display: block` with a short fallback stack (`fy-ui, system-ui, sans-serif`) stops the UI from flashing in another font on the first visit. After that it comes from the precache.
+- **Token:** `--font-ui` in `@theme`, set on the app root only. The canvas frame resets it, like every other inherited style.
+- **Settings:**
+  - `font-optical-sizing: auto` lets the `opsz` axis open up small labels and tighten the big font box, with no tuning from us.
+  - `font-feature-settings: "cv05"` everywhere: the lowercase l gets a tail, so "Il1" is readable in layer names and font names.
+  - `font-variant-numeric: tabular-nums` on every number field, scrub label and zoom readout, so values don't jitter while scrubbing.
+  - Shortcut hints use `case` so ⌘ and arrows sit level with capitals.
+- **Rejected:** Instrument Sans (cramped at 11px), Geist, IBM Plex Sans, DM Sans (no tabular figures), plus a round of more expressive faces (Recursive, Martian Mono, Bricolage Grotesque and others). Neutral won: the fonts being tested are the show.
 
 ### Icons and animation
 
@@ -598,6 +622,7 @@ fontry/
 | Canvas chunk | ≤ 300 KB |
 | fontkit worker | ≤ 160 KB |
 | All CSS | ≤ 25 KB |
+| UI font (`inter-ui.woff2`, already compressed) | ≤ 80 KB |
 | Total offline precache | ≤ 1.2 MB |
 
 **Speed targets** (checked with Playwright traces):
