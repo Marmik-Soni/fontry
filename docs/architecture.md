@@ -506,7 +506,12 @@ feat(editor): add Shift+Enter line break
   6. On failure, the Playwright report is uploaded.
 - **Weekly:** the Google Fonts list refresh (section 7).
 - **Dependencies:** Renovate, with a weekly grouped PR, the 24-hour release-age rule, and no automerge.
-- **`main` is protected:** CI must be green and the code owner must approve.
+- **`main` is protected** (repository ruleset "Protect main"):
+  - No deletion and no force pushes.
+  - Changes land only through a pull request, squash merge only, with all review threads resolved.
+  - Required approvals: **0**. GitHub never lets a PR's author approve their own PR, and the maintainer authors most PRs, so a required approval would block every merge. `CODEOWNERS` still auto-requests the maintainer's review on contributor PRs.
+  - Required status checks are added once the CI workflow exists (first code PR).
+  - Repository admins can bypass in an emergency.
 
 ---
 
