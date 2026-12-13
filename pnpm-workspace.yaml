@@ -6,3 +6,7 @@ saveExact: true
 # Dependency install scripts are blocked unless listed here.
 allowBuilds:
   lefthook: true
+  # wrangler's esbuild and workerd ship their binaries as optional dependencies,
+  # so their install scripts are not needed.
+  esbuild: false
+  workerd: false
