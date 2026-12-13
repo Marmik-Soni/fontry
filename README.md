@@ -6,7 +6,7 @@ Fontry is a free, open-source font tester that runs entirely in your browser. In
 
 There is no account, no signup and no server. Your work is saved on your device, and Fontry keeps working offline.
 
-> **Status:** planning and building in public. The architecture is locked ([docs/architecture.md](docs/architecture.md)) and the first code is next. Nothing is live at [fontry.xyz](https://fontry.xyz) yet.
+> **Status:** planning and building in public. The architecture is locked ([docs/architecture.md](docs/architecture.md)) and the first code is next. Nothing is live at [fontry.marmiksoni.co](https://fontry.marmiksoni.co) yet.
 
 ---
 

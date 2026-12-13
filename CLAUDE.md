@@ -38,7 +38,7 @@ Later, not scheduled: grouping, glass text effects, compare view. Do not build a
 - **Landing:** `/` always shows the landing page, no auto-redirect. Returning users see a "Continue →" CTA. `/canvas` opens saved work; with no session it goes to `/`. The CTA morphs into the tools island and the "Fontry" title becomes the first text layer (View Transitions).
 - **UI:** Inter is the UI font (self-hosted subset, family `fy-ui`). React Aria Components + Tailwind 4 for app chrome only, never for canvas text. lucide icons, no animation library.
 - **Privacy:** no analytics, trackers, cookies or error-reporting services. The only outside requests go to Google Fonts. Tests never hit Google Fonts; use `tests/fixtures/fonts`.
-- **Hosting:** Cloudflare Workers static assets (`wrangler.jsonc`), preview URL per PR. Interim domain is **fontry.marmiksoni.co**; **fontry.xyz** comes later. Don't hard-code either where a relative URL works.
+- **Hosting:** Cloudflare Workers static assets (`wrangler.jsonc`), preview URL per PR. Interim domain is **fontry.marmiksoni.co**; the final domain is TBD. Don't hard-code either where a relative URL works.
 
 ## Commands
 

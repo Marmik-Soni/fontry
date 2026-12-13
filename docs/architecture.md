@@ -130,7 +130,7 @@ One package, no monorepo.
 
 ### Returning users
 
-- **There's no auto-redirect.** `fontry.xyz` always shows the landing page.
+- **There's no auto-redirect.** The site root always shows the landing page.
 - **For users with saved work, the CTA reads "Continue →"** and has its own transition into their work. On hover, the canvas chunk _and_ the saved session are prefetched, so the canvas never appears empty mid-transition.
 - **The CTA fades in after a quick IndexedDB check** (about 50ms), so nobody ever sees the label swap.
 - `/canvas` (bookmark or installed app) opens the saved work directly.
@@ -156,7 +156,7 @@ One package, no monorepo.
 5. **`robots.txt` allows all search and AI crawlers:** GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended and Bingbot.
 6. **Cloudflare:** "Block AI bots" and "Managed robots.txt" are switched **off**.
 7. **`sitemap.xml` is generated at build.** `/canvas` is excluded.
-8. **One canonical origin:** `https://fontry.xyz`. `www` redirects to it with a 301.
+8. **One canonical origin:** the production domain (for now `https://fontry.marmiksoni.co`; the final domain is TBD). `www` redirects to it with a 301.
 9. **AI context files are generated at build** from the same content source as the HTML:
    - `/llms.txt`: a short summary and links.
    - `/llms-full.txt`: full context covering features, shortcuts, privacy and the roadmap.
@@ -552,13 +552,13 @@ feat(editor): add Shift+Enter line break
 - **Why Cloudflare:** static requests and bandwidth are free and uncapped.
   - Vercel Hobby was rejected: it pauses a project for 30 days after 1M requests or 100 GB in a month, and a viral launch could hit that.
   - Workers was chosen over Pages because it's Cloudflare's direction for new projects.
-- **Requirement:** fontry.xyz's DNS must be on Cloudflare.
+- **Requirement:** the production domain's DNS must be on Cloudflare.
 - **Deploys:** Workers Builds (Git integration). Every PR gets a preview URL, and merging to `main` deploys production. The deploy command also pings IndexNow.
 - **`wrangler.jsonc`** (wrangler 4.173.1):
   - `assets.directory` = the build output.
   - `not_found_handling: "404-page"`.
   - `html_handling: "drop-trailing-slash"`.
-- **Redirects:** `www.fontry.xyz` → `fontry.xyz` with a 301. HTTPS only, HSTS with preload.
+- **Redirects:** `www.` → the bare production domain with a 301. HTTPS only, HSTS with preload.
 - **Dashboard settings:** "Block AI bots" **off**, and "Managed robots.txt" **off**.
 
 ### Headers (`public/_headers`)
