@@ -3,3 +3,6 @@
 minimumReleaseAge: 1440
 engineStrict: true
 saveExact: true
+# Dependency install scripts are blocked unless listed here.
+allowBuilds:
+  lefthook: true

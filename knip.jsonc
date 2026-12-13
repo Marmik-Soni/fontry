@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.ts"],
+  "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts"],
+  // knip's React Router plugin expects a server entry. Fontry has no server (ssr: false).
+  "ignoreDependencies": ["@react-router/node", "isbot"],
+}
