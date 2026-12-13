@@ -1,0 +1,5 @@
+# pnpm settings (docs/architecture.md section 2)
+# No package version younger than 24 hours, for supply-chain safety.
+minimumReleaseAge: 1440
+engineStrict: true
+saveExact: true
