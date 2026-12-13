@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "group:all", ":semanticCommitTypeAll(chore)"],
+  "semanticCommitScope": "deps",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "1 day",
+  "rangeStrategy": "pin",
+  "automerge": false,
+  "labels": ["dependencies"]
+}
