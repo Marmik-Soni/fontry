@@ -43,13 +43,13 @@ Fontry is a free, open-source, client-only font tester. It has no server, no acc
 
 **Release order after v1:**
 
-| Release | Contents |
-|---|---|
-| R2 | PNG export at preset size |
-| R3 | Your fonts (installed or local font files) + font details |
-| R4 | Font slots |
-| R5 | Mixed styling inside a layer |
-| R6 | Full shortcuts, polish, install |
+| Release | Contents                                                  |
+| ------- | --------------------------------------------------------- |
+| R2      | PNG export at preset size                                 |
+| R3      | Your fonts (installed or local font files) + font details |
+| R4      | Font slots                                                |
+| R5      | Mixed styling inside a layer                              |
+| R6      | Full shortcuts, polish, install                           |
 
 **Rule:** no feature creep. Anything not listed here needs a Discussion first.
 
@@ -119,11 +119,11 @@ One package, no monorepo.
 - Config: `ssr: false` + `prerender`. Public pages are built to static HTML at build time, then hydrated.
 - It's still one single-page app, so the landing-to-canvas morph works.
 
-| URL | Output | Notes |
-|---|---|---|
-| `/` | `index.html` (pre-built) | The landing page |
-| `/canvas` | `canvas/index.html` (client shell) | `noindex`. Opens saved work. With no saved session, it goes to `/` |
-| anything else | `404.html` (pre-built) | Served with a real 404 status. A catch-all route renders the same page during in-app navigation |
+| URL           | Output                             | Notes                                                                                           |
+| ------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/`           | `index.html` (pre-built)           | The landing page                                                                                |
+| `/canvas`     | `canvas/index.html` (client shell) | `noindex`. Opens saved work. With no saved session, it goes to `/`                              |
+| anything else | `404.html` (pre-built)             | Served with a real 404 status. A catch-all route renders the same page during in-app navigation |
 
 - `/canvas/` redirects to `/canvas` (see the hosting config).
 - Placing the pre-built 404 at the root `404.html` gets verified at scaffold.
@@ -131,7 +131,7 @@ One package, no monorepo.
 ### Returning users
 
 - **There's no auto-redirect.** `fontry.xyz` always shows the landing page.
-- **For users with saved work, the CTA reads "Continue →"** and has its own transition into their work. On hover, the canvas chunk *and* the saved session are prefetched, so the canvas never appears empty mid-transition.
+- **For users with saved work, the CTA reads "Continue →"** and has its own transition into their work. On hover, the canvas chunk _and_ the saved session are prefetched, so the canvas never appears empty mid-transition.
 - **The CTA fades in after a quick IndexedDB check** (about 50ms), so nobody ever sees the label swap.
 - `/canvas` (bookmark or installed app) opens the saved work directly.
 
@@ -190,24 +190,30 @@ One package, no monorepo.
 type FontRef =
   | { source: 'google'; family: string }
   | { source: 'local'; family: string; postscriptName?: string } // R3, Chromium desktop
-  | { source: 'file'; family: string; hash: string };             // R3, Apple devices
+  | { source: 'file'; family: string; hash: string }; // R3, Apple devices
 
 interface TextLayer {
   id: string;
   name: string;
-  x: number;                    // integer frame px
-  y: number;                    // integer frame px
+  x: number; // integer frame px
+  y: number; // integer frame px
   width: number;
   widthMode: 'auto' | 'fixed';
   visible: boolean;
   locked: boolean;
-  size: number;                 // stays per layer (also in R5)
-  style: RunStyle;              // layer default
+  size: number; // stays per layer (also in R5)
+  style: RunStyle; // layer default
   paragraphs: Paragraph[];
 }
 
-interface Paragraph { style?: Partial<ParagraphStyle>; runs: Run[] }
-interface Run { text: string; style?: Partial<RunStyle> } // overrides only
+interface Paragraph {
+  style?: Partial<ParagraphStyle>;
+  runs: Run[];
+}
+interface Run {
+  text: string;
+  style?: Partial<RunStyle>;
+} // overrides only
 ```
 
 - **In v1, runs carry no overrides.** R5 adds the UI to write overrides to a selection, and the conversion, rendering and saving code handles overrides from day one, with tests.
@@ -281,13 +287,13 @@ Overlay    screen space, unscaled: selection, handles, hover, snap guides (1 dev
 
 ### Pan and zoom
 
-| Input | Action |
-|---|---|
-| Trackpad scroll, mouse wheel | Pan |
-| Pinch, Ctrl/⌘ + wheel | Zoom toward the cursor |
-| H (Hand tool), Space+drag, middle mouse drag | Pan |
-| Two-finger touch | Pan and pinch zoom |
-| Zoom menu | Fit, 50%, 100%, 200% |
+| Input                                        | Action                 |
+| -------------------------------------------- | ---------------------- |
+| Trackpad scroll, mouse wheel                 | Pan                    |
+| Pinch, Ctrl/⌘ + wheel                        | Zoom toward the cursor |
+| H (Hand tool), Space+drag, middle mouse drag | Pan                    |
+| Two-finger touch                             | Pan and pinch zoom     |
+| Zoom menu                                    | Fit, 50%, 100%, 200%   |
 
 - **The zoom range is 10% to 1600%.**
 - **Safari's `gesture*` events** are handled too.
@@ -302,13 +308,13 @@ Overlay    screen space, unscaled: selection, handles, hover, snap guides (1 dev
 
 ### Store: Zustand 5.1.0 + Immer 11.2.14
 
-| Slice | Holds | Saved | Undoable |
-|---|---|---|---|
-| `document` | frame preset and size, background, layers (order, runs, styles) | yes | yes |
-| `ui` | selection, tool, layer being edited, panel states | no | restored along with undo steps |
-| `camera` | pan, zoom | no (fit on load) | no |
-| `prefs` | spellcheck, recent fonts, last preset | yes (separately) | no |
-| `fonts` | load status | no | no |
+| Slice      | Holds                                                           | Saved            | Undoable                       |
+| ---------- | --------------------------------------------------------------- | ---------------- | ------------------------------ |
+| `document` | frame preset and size, background, layers (order, runs, styles) | yes              | yes                            |
+| `ui`       | selection, tool, layer being edited, panel states               | no               | restored along with undo steps |
+| `camera`   | pan, zoom                                                       | no (fit on load) | no                             |
+| `prefs`    | spellcheck, recent fonts, last preset                           | yes (separately) | no                             |
+| `fonts`    | load status                                                     | no               | no                             |
 
 Rejected: Jotai, Redux Toolkit, Valtio, Mutative.
 
@@ -363,11 +369,11 @@ Rejected: Jotai, Redux Toolkit, Valtio, Mutative.
 
 ### Caches
 
-| Cache | Contents | Policy |
-|---|---|---|
-| `fontry-fonts-v1` (app-managed) | Full font files | Fonts used in the saved canvas are pinned. Others are evicted least-recently-used beyond 150 MB |
-| `fontry-font-previews` (service worker) | Preview subsets | Cache-first, 30 days, 3,000 entries |
-| Precache | Google Fonts list | Updated with each app release |
+| Cache                                   | Contents          | Policy                                                                                          |
+| --------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
+| `fontry-fonts-v1` (app-managed)         | Full font files   | Fonts used in the saved canvas are pinned. Others are evicted least-recently-used beyond 150 MB |
+| `fontry-font-previews` (service worker) | Preview subsets   | Cache-first, 30 days, 3,000 entries                                                             |
+| Precache                                | Google Fonts list | Updated with each app release                                                                   |
 
 ### Parsing: fontkit 3.0.0 in a Web Worker
 
@@ -459,15 +465,15 @@ The app chrome (panels, menus, labels, the font box, tooltips) uses **Inter**. I
   - **At scaffold, verify** that React Router's pre-built HTML lands in the precache. The fallback is a post-build `workbox-build` script.
   - The service worker is off in dev. Offline behaviour is tested with `pnpm preview`.
 
-| Request | Strategy |
-|---|---|
-| App code, CSS, icons, Google Fonts list | Precached, versioned by hash |
-| `/` | Pre-built landing from the precache |
-| `/canvas` | Canvas shell from the precache |
-| Other navigations | Pre-built 404 from the precache |
-| fonts.gstatic.com previews | Cache-first, 30 days, 3,000 entries |
-| fonts.googleapis.com CSS | Stale-while-revalidate, 30 days |
-| Full font files | App-managed cache (section 7) |
+| Request                                 | Strategy                            |
+| --------------------------------------- | ----------------------------------- |
+| App code, CSS, icons, Google Fonts list | Precached, versioned by hash        |
+| `/`                                     | Pre-built landing from the precache |
+| `/canvas`                               | Canvas shell from the precache      |
+| Other navigations                       | Pre-built 404 from the precache     |
+| fonts.gstatic.com previews              | Cache-first, 30 days, 3,000 entries |
+| fonts.googleapis.com CSS                | Stale-while-revalidate, 30 days     |
+| Full font files                         | App-managed cache (section 7)       |
 
 - **Updates:** the new version downloads in the background, and a toast offers "New version available · Reload". The app never auto-reloads while you're working.
 - **Offline cues:** an "Offline" pill appears, and the picker groups fonts already on the device under "Available offline".
@@ -490,14 +496,14 @@ The app chrome (panels, menus, labels, the font box, tooltips) uses **Inter**. I
 
 ### Tests
 
-| Layer | Tool | Scope |
-|---|---|---|
-| Unit | Vitest 5.1.2 | Run normalisation, undo grouping, snap maths, migrations, font metadata |
-| Component | Vitest browser mode + Playwright | Panels, editor and colour picker in real Chromium, Firefox and WebKit |
-| End-to-end | Playwright 1.66.0 | Landing → canvas, typing, font change, drag and snap, undo, reload persistence, offline, 404. Runs in 3 engines plus iPhone and Pixel emulation |
-| Visual | Playwright screenshots (official Docker image) | Identical line breaks at 25%, 100% and 800% zoom |
-| Accessibility | @axe-core/playwright 4.14.1 | Every screen and open panel |
-| SEO and performance | Lighthouse CI (`@lhci/cli` 0.17.0) | Landing: SEO, accessibility and best practices = 100, performance ≥ 95 |
+| Layer               | Tool                                           | Scope                                                                                                                                           |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                | Vitest 5.1.2                                   | Run normalisation, undo grouping, snap maths, migrations, font metadata                                                                         |
+| Component           | Vitest browser mode + Playwright               | Panels, editor and colour picker in real Chromium, Firefox and WebKit                                                                           |
+| End-to-end          | Playwright 1.66.0                              | Landing → canvas, typing, font change, drag and snap, undo, reload persistence, offline, 404. Runs in 3 engines plus iPhone and Pixel emulation |
+| Visual              | Playwright screenshots (official Docker image) | Identical line breaks at 25%, 100% and 800% zoom                                                                                                |
+| Accessibility       | @axe-core/playwright 4.14.1                    | Every screen and open panel                                                                                                                     |
+| SEO and performance | Lighthouse CI (`@lhci/cli` 0.17.0)             | Landing: SEO, accessibility and best practices = 100, performance ≥ 95                                                                          |
 
 **Tests never hit Google Fonts.** They use open-licence fixture fonts stored in `tests/fixtures/fonts`.
 
@@ -616,14 +622,14 @@ fontry/
 
 **Size budgets** (enforced by size-limit 14.3.0, CI fails if exceeded):
 
-| Item | Budget (gzipped) |
-|---|---|
-| Landing JS (React + router + landing) | ≤ 90 KB |
-| Canvas chunk | ≤ 300 KB |
-| fontkit worker | ≤ 160 KB |
-| All CSS | ≤ 25 KB |
-| UI font (`inter-ui.woff2`, already compressed) | ≤ 80 KB |
-| Total offline precache | ≤ 1.2 MB |
+| Item                                           | Budget (gzipped) |
+| ---------------------------------------------- | ---------------- |
+| Landing JS (React + router + landing)          | ≤ 90 KB          |
+| Canvas chunk                                   | ≤ 300 KB         |
+| fontkit worker                                 | ≤ 160 KB         |
+| All CSS                                        | ≤ 25 KB          |
+| UI font (`inter-ui.woff2`, already compressed) | ≤ 80 KB          |
+| Total offline precache                         | ≤ 1.2 MB         |
 
 **Speed targets** (checked with Playwright traces):
 
@@ -680,11 +686,11 @@ Target: **WCAG 2.2 AA** for all UI.
 
 The method is chosen by capability:
 
-| Platform | Method |
-|---|---|
-| Chromium desktop (Windows, Linux, ChromeOS) | Local Font Access API (`queryLocalFonts()`) behind a full-screen permission explainer. Rows preview via `local()`, and picking reads the bytes (`blob()`) for full axes, features and details |
+| Platform                                         | Method                                                                                                                                                                                              |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chromium desktop (Windows, Linux, ChromeOS)      | Local Font Access API (`queryLocalFonts()`) behind a full-screen permission explainer. Rows preview via `local()`, and picking reads the bytes (`blob()`) for full axes, features and details       |
 | Apple devices (Mac in any browser, iPhone, iPad) | **Open font files.** Multi-file picker plus drag and drop (Mac, from Finder or Font Book; iPad, from Files). Files are read on the device and never uploaded. Bytes are stored in IndexedDB by hash |
-| Firefox (any OS), Android | A friendly "use Chrome or Edge for your installed fonts" message |
+| Firefox (any OS), Android                        | A friendly "use Chrome or Edge for your installed fonts" message                                                                                                                                    |
 
 - **Why Apple devices need files:** Safari only exposes OS-bundled fonts to websites, and iOS browsers all use Safari's engine.
 - **Tutorial copy for Apple devices:** "Keep your font files in Downloads, tap **Open fonts**, go to Downloads, select them." Pickers remember the last folder. On iOS there's one extra hint: tap a `.zip` in Files to unzip it. The iOS flow must feel effortless.
@@ -705,48 +711,48 @@ The method is chosen by capability:
 
 **Runtime dependencies**
 
-| Package | Version |
-|---|---|
-| react, react-dom | 19.3.1 |
-| react-router | 8.5.4 |
+| Package                                                               | Version                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------- |
+| react, react-dom                                                      | 19.3.1                                            |
+| react-router                                                          | 8.5.4                                             |
 | prosemirror-model / -state / -view / -transform / -keymap / -commands | 1.25.13 / 1.4.4 / 1.44.3 / 1.12.8 / 1.2.3 / 1.7.2 |
-| zustand | 5.1.0 |
-| immer | 11.2.14 |
-| idb-keyval | 6.3.0 |
-| valibot | 1.6.0 |
-| fontkit | 3.0.0 |
-| @tanstack/react-virtual | 3.14.34 |
-| react-aria-components | 1.23.0 |
-| lucide-react | 1.90.0 |
-| clsx | 2.1.1 |
-| workbox-precaching / -routing / -strategies / -expiration | 7.4.x |
+| zustand                                                               | 5.1.0                                             |
+| immer                                                                 | 11.2.14                                           |
+| idb-keyval                                                            | 6.3.0                                             |
+| valibot                                                               | 1.6.0                                             |
+| fontkit                                                               | 3.0.0                                             |
+| @tanstack/react-virtual                                               | 3.14.34                                           |
+| react-aria-components                                                 | 1.23.0                                            |
+| lucide-react                                                          | 1.90.0                                            |
+| clsx                                                                  | 2.1.1                                             |
+| workbox-precaching / -routing / -strategies / -expiration             | 7.4.x                                             |
 
 **Dev dependencies**
 
-| Package | Version |
-|---|---|
-| vite | 8.4.2 |
-| @vitejs/plugin-react | 6.3.1 |
-| @react-router/dev | 8.5.4 |
-| babel-plugin-react-compiler | 1.0.0 |
-| @rolldown/plugin-babel | 0.3.2 |
-| typescript | 7.0.2 |
-| @types/react, @types/react-dom | 19.3.x |
-| tailwindcss, @tailwindcss/vite | 4.3.5 |
-| vite-plugin-pwa | 2.0.0 |
-| @vite-pwa/assets-generator | 2.0.0 |
-| oxlint | 1.97.0 |
-| oxlint-tsgolint | 7.0.2009 |
-| prettier | 3.10.2 |
-| prettier-plugin-tailwindcss | 0.8.1 |
-| knip | 6.55.0 |
-| vitest, @vitest/browser-playwright | 5.1.2 |
-| @playwright/test | 1.66.0 |
-| @axe-core/playwright | 4.14.1 |
-| @lhci/cli | 0.17.0 |
-| size-limit, @size-limit/file | 14.3.0 |
-| lefthook | 2.3.2 |
-| wrangler | 4.173.1 |
+| Package                            | Version  |
+| ---------------------------------- | -------- |
+| vite                               | 8.4.2    |
+| @vitejs/plugin-react               | 6.3.1    |
+| @react-router/dev                  | 8.5.4    |
+| babel-plugin-react-compiler        | 1.0.0    |
+| @rolldown/plugin-babel             | 0.3.2    |
+| typescript                         | 7.0.2    |
+| @types/react, @types/react-dom     | 19.3.x   |
+| tailwindcss, @tailwindcss/vite     | 4.3.5    |
+| vite-plugin-pwa                    | 2.0.0    |
+| @vite-pwa/assets-generator         | 2.0.0    |
+| oxlint                             | 1.97.0   |
+| oxlint-tsgolint                    | 7.0.2009 |
+| prettier                           | 3.10.2   |
+| prettier-plugin-tailwindcss        | 0.8.1    |
+| knip                               | 6.55.0   |
+| vitest, @vitest/browser-playwright | 5.1.2    |
+| @playwright/test                   | 1.66.0   |
+| @axe-core/playwright               | 4.14.1   |
+| @lhci/cli                          | 0.17.0   |
+| size-limit, @size-limit/file       | 14.3.0   |
+| lefthook                           | 2.3.2    |
+| wrangler                           | 4.173.1  |
 
 **R2 later:** `modern-screenshot` 4.7.0.
 
