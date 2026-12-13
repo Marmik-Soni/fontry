@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Landing JS (React + router + landing)",
+    "path": [
+      "dist/client/assets/entry.client-*.js",
+      "dist/client/assets/jsx-runtime-*.js",
+      "dist/client/assets/compiler-runtime-*.js",
+      "dist/client/assets/manifest-*.js",
+      "dist/client/assets/root-*.js",
+      "dist/client/assets/landing-*.js"
+    ],
+    "gzip": true,
+    "limit": "120 KB"
+  },
+  {
+    "name": "Canvas chunk",
+    "path": "dist/client/assets/canvas-*.js",
+    "gzip": true,
+    "limit": "300 KB"
+  },
+  {
+    "name": "All CSS",
+    "path": "dist/client/assets/*.css",
+    "gzip": true,
+    "limit": "25 KB"
+  }
+]
