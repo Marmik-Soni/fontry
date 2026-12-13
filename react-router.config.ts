@@ -5,5 +5,5 @@ export default {
   appDirectory: 'src',
   buildDirectory: 'dist',
   ssr: false,
-  prerender: ['/'],
+  prerender: ['/', '/canvas'],
 } satisfies Config;
