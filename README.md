@@ -21,27 +21,32 @@ Fontry does one job: **let you feel a font in context, fast.** Pick a canvas siz
 ## What v1 does
 
 **Canvas**
+
 - One frame with size presets named by platform (Instagram post and story, X, LinkedIn, YouTube thumbnail, Facebook), common ratios, and a custom size.
 - Solid or gradient background (linear or radial, up to 8 colour stops).
 - Hand tool and zoom from 10% to 1600%. Text stays crystal clear at every zoom level and line breaks never shift.
 
 **Text layers**
+
 - As many text layers as you want. Drag them around with snap guides (Alt turns snapping off), nudge with the arrow keys.
 - A layers panel where every row is shown in its own font. Reorder, rename, hide and lock.
 - Select two layers and **swap their fonts** to test a pairing both ways.
 
 **Type panel**
+
 - Size, weight, line height, letter and word spacing, alignment, paragraph spacing, case, decoration, colour and opacity.
 - **Variable fonts:** every axis the font has (weight, width, slant, optical size and custom axes), on a continuous slider.
 - **OpenType features:** only the features the font really contains (ligatures, stylistic sets, tabular figures, fractions, and more), with readable names.
 - Figma-style number fields: drag the label to scrub values, use arrows and Shift for steps.
 
 **Fonts**
+
 - Every Google Font, searchable, with each name previewed in its own typeface.
 - **Arrow-key live preview:** move through the list and the selected layer changes instantly. Enter confirms, Esc reverts.
 - The real, full font file is loaded on confirm, so every glyph, axis and feature is available. Fonts are never faked (no synthetic bold or italic).
 
 **Everyday stuff**
+
 - Undo and redo for everything: typing, moves, every slider and font change.
 - Your canvas is saved automatically and reopens where you left off.
 - Installable as an app, and it works offline.
@@ -50,14 +55,14 @@ Fontry does one job: **let you feel a font in context, fast.** Pick a canvas siz
 
 Fontry ships in small releases after v1, each focused on one thing.
 
-| Release | What ships |
-|---|---|
-| **v1** | Canvas and presets, text layers, drag and snap, hand and zoom, full type panel, Google Fonts picker, layers panel, font swap, backgrounds, offline app, landing page |
-| **R2** | Export the canvas as a PNG at the exact preset size |
-| **R3** | **Your own fonts** plus a font details panel (designer, version, licence, glyph count, scripts) |
-| **R4** | Font slots: keep 2 or 3 fonts per layer and flip between them with keys 1, 2, 3 |
-| **R5** | Mixed styling inside one layer (a different font, weight or colour on a single word) |
-| **R6** | Full keyboard shortcuts, polish and a proper install experience |
+| Release | What ships                                                                                                                                                           |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v1**  | Canvas and presets, text layers, drag and snap, hand and zoom, full type panel, Google Fonts picker, layers panel, font swap, backgrounds, offline app, landing page |
+| **R2**  | Export the canvas as a PNG at the exact preset size                                                                                                                  |
+| **R3**  | **Your own fonts** plus a font details panel (designer, version, licence, glyph count, scripts)                                                                      |
+| **R4**  | Font slots: keep 2 or 3 fonts per layer and flip between them with keys 1, 2, 3                                                                                      |
+| **R5**  | Mixed styling inside one layer (a different font, weight or colour on a single word)                                                                                 |
+| **R6**  | Full keyboard shortcuts, polish and a proper install experience                                                                                                      |
 
 Ideas for later include grouping, glass text effects, a compare view and baseline snapping. Scope is kept tight on purpose.
 
@@ -91,18 +96,18 @@ The last two versions of Chrome, Edge, Firefox, Safari (macOS and iOS) and Samsu
 
 ## Tech stack
 
-| Area | Choice |
-|---|---|
-| UI | React 19 with React Compiler |
-| Routing and pre-rendering | React Router 8 (no server) |
-| Build | Vite 8, TypeScript 7, pnpm |
-| Text editing | ProseMirror |
-| State and storage | Zustand, Immer, IndexedDB |
-| Font parsing | fontkit (in a Web Worker) |
+| Area                      | Choice                                |
+| ------------------------- | ------------------------------------- |
+| UI                        | React 19 with React Compiler          |
+| Routing and pre-rendering | React Router 8 (no server)            |
+| Build                     | Vite 8, TypeScript 7, pnpm            |
+| Text editing              | ProseMirror                           |
+| State and storage         | Zustand, Immer, IndexedDB             |
+| Font parsing              | fontkit (in a Web Worker)             |
 | UI components and styling | React Aria Components, Tailwind CSS 4 |
-| Offline | Service worker with Workbox |
-| Testing | Vitest, Playwright, axe |
-| Hosting | Cloudflare |
+| Offline                   | Service worker with Workbox           |
+| Testing                   | Vitest, Playwright, axe               |
+| Hosting                   | Cloudflare                            |
 
 Every choice, the alternatives considered and the exact versions are in **[docs/architecture.md](docs/architecture.md)**.
 
