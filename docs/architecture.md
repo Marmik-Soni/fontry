@@ -624,12 +624,14 @@ fontry/
 
 | Item                                           | Budget (gzipped) |
 | ---------------------------------------------- | ---------------- |
-| Landing JS (React + router + landing)          | ≤ 90 KB          |
+| Landing JS (React + router + landing)          | ≤ 120 KB         |
 | Canvas chunk                                   | ≤ 300 KB         |
 | fontkit worker                                 | ≤ 160 KB         |
 | All CSS                                        | ≤ 25 KB          |
 | UI font (`inter-ui.woff2`, already compressed) | ≤ 80 KB          |
 | Total offline precache                         | ≤ 1.2 MB         |
+
+The landing JS budget was 90 KB until the scaffold measured React DOM 19.3 and React Router 8.5 alone at about 115 KB gzipped.
 
 **Speed targets** (checked with Playwright traces):
 
