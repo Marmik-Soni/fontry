@@ -70,7 +70,7 @@ void main() {
 `;
 
 /** Blob centres and radii in CSS px, per breakpoint (the OG framing on desktop). */
-export function blobs(width: number, height: number): [number[], number[]] {
+function blobs(width: number, height: number): [number[], number[]] {
   if (width < 640) {
     return [
       // Kept clear of the footer at the bottom centre.
