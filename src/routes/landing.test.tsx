@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 import Landing from './landing';
 
@@ -14,11 +14,32 @@ const container = document.createElement('div');
 document.body.append(container);
 const root = createRoot(container);
 
+// Tests never call Google Fonts: the font pool request fails as if offline.
+beforeAll(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
+});
+afterAll(() => vi.unstubAllGlobals());
+
 afterEach(() => {
   act(() => root.render(null));
 });
 
-it('renders the Fontry heading', () => {
+it('gives the heading the accessible name "Fontry" and hides the animated letters', () => {
   act(() => root.render(<Landing />));
-  expect(container.querySelector('h1')?.textContent).toBe('Fontry');
+  const heading = container.querySelector('h1');
+  expect(heading?.querySelector('.sr-only')?.textContent).toBe('Fontry');
+  expect(heading?.querySelector('[aria-hidden="true"]')?.textContent).toBe('Fontry');
+});
+
+it('shows the tagline and the footer links, and nothing to type into', () => {
+  act(() => root.render(<Landing />));
+  expect(container.textContent).toContain('Feel the fonts.');
+  const links = [...container.querySelectorAll('footer a')].map((a) => a.textContent);
+  expect(links).toEqual(['LinkedIn', 'Bluesky', 'GitHub', 'Marmik Soni']);
+  expect(container.querySelector('form, input, textarea, button')).toBeNull();
+  expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+  expect(container.innerHTML).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}/i);
 });
