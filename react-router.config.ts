@@ -1,4 +1,5 @@
-import { rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { Config } from '@react-router/dev/config';
@@ -19,6 +20,21 @@ export default {
     await rmdir(path.join(client, '404'));
     // Cloudflare serves 404.html for unknown paths, so the SPA fallback is never used.
     await rm(path.join(client, '__spa-fallback.html'));
+    // Section 11: allow exactly the inline scripts the pre-built pages carry.
+    const pages = (await readdir(client, { recursive: true })).filter((f) => f.endsWith('.html'));
+    const html = await Promise.all(pages.map((page) => readFile(path.join(client, page), 'utf8')));
+    const hashes = new Set<string>();
+    for (const [, code = ''] of html
+      .join('')
+      .matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+      hashes.add(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+    }
+    const headersFile = path.join(client, '_headers');
+    const headers = await readFile(headersFile, 'utf8');
+    await writeFile(
+      headersFile,
+      headers.replaceAll('__INLINE_SCRIPT_HASHES__', [...hashes].join(' ')),
+    );
     // Section 3: every crawler is welcome, AI ones included. Only public pages go in the sitemap.
     await writeFile(
       path.join(client, 'robots.txt'),
