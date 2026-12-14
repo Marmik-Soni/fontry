@@ -1,1 +1,44 @@
 @import 'tailwindcss';
+
+/* Self-hosted fonts under private family names (docs/architecture.md section 7),
+   so a copy installed on the computer can never replace them. */
+@font-face {
+  font-family: fy-ui;
+  src: url('./assets/fonts/inter-ui.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: fy-brand;
+  src: url('./assets/fonts/instrument-serif-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: fy-brand;
+  src: url('./assets/fonts/instrument-serif-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@theme {
+  --font-ui: fy-ui, system-ui, sans-serif;
+  --font-brand: fy-brand, 'Times New Roman', serif;
+  --color-ink: #0b0b0b;
+  --color-muted: #5c5c5c;
+}
+
+html {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  font-feature-settings: 'cv05';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
