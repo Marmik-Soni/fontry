@@ -232,3 +232,26 @@
     transition: none;
   }
 }
+
+.not-found-title {
+  font-family: var(--font-brand);
+  font-size: 64px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.not-found-link {
+  margin-top: 20px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--color-muted);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.not-found-link:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
