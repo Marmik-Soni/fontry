@@ -11,9 +11,9 @@ const GRAIN_DELAY_MS = 1500;
 // they drift in from. Also the one still frame for reduced motion.
 const START_TIME = 178;
 const SPEED = 1.25;
-// The opening: the ribbons drift in from the top-right and bottom-left corners. It is timed
-// from the page load (performance.now() counts from navigation), not from when this code runs,
-// so it starts with the wordmark intro (100 ms delay in landing.css) however late hydration is.
+// The opening: the ribbons drift in from the top-right and bottom-left corners. It starts with
+// the wordmark intro (100 ms after the page load, see landing.css), or with the first frame the
+// GPU can actually draw if that is later, so a slow shader compile never skips part of it.
 const ENTRY_DELAY_MS = 100;
 const ENTRY_GROW_MS = 4200;
 // Time constant of the light/dark fade of the gradient, about a second in all.
@@ -109,8 +109,12 @@ export function Ribbon() {
     let previous = performance.now();
     const isDark = () => (currentTheme() === 'dark' ? 1 : 0);
     let dark = isDark();
-    const entry = (now: number) =>
-      still ? 1 : Math.min(1, Math.max(0, (now - ENTRY_DELAY_MS) / ENTRY_GROW_MS));
+    let entryStart = -1;
+    const entry = (now: number) => {
+      if (still) return 1;
+      if (entryStart < 0) entryStart = Math.max(ENTRY_DELAY_MS, now);
+      return Math.min(1, Math.max(0, (now - entryStart) / ENTRY_GROW_MS));
+    };
     const draw = (now: number) => {
       ribbon.draw(clock, dark, entry(now));
       canvas.dataset['ready'] = '';
@@ -124,7 +128,12 @@ export function Ribbon() {
         canvas.dataset['fallback'] = '';
         return;
       }
-      if (status === 'pending' || now - last < FRAME_MS) return;
+      if (status === 'pending') {
+        // The ribbons start from the same moment once they can be drawn.
+        previous = now;
+        return;
+      }
+      if (now - last < FRAME_MS) return;
       last = now;
       const seconds = (now - previous) / 1000;
       previous = now;

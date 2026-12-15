@@ -66,6 +66,7 @@ export interface Ribbon {
 
 // KHR_parallel_shader_compile: lets the driver compile off the main thread.
 const COMPLETION_STATUS_KHR = 0x91_b1;
+const COMPILE_WAIT_MS = 1500;
 
 export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
   // low-power: a gradient never needs the big GPU, and waking it up on a dual-GPU laptop
@@ -99,8 +100,11 @@ export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
   gl.attachShader(program, fragment);
   // Asking for any compile or link result before the driver is done blocks the main thread,
   // so nothing is checked until the extension says the work is finished.
-  gl.linkProgram(program);
   const parallel = gl.getExtension('KHR_parallel_shader_compile') !== null;
+  gl.linkProgram(program);
+  // Send the work to the GPU now; some browsers hold it back until something forces a flush.
+  gl.flush();
+  const started = performance.now();
 
   let state: 'pending' | 'ready' | 'failed' = 'pending';
   let size: [number, number] = [1, 1];
@@ -131,9 +135,13 @@ export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
   return {
     software: !fast || /swiftshader|llvmpipe|softpipe|software/i.test(renderer),
     status() {
+      // If the browser never reports the background compile as done, stop waiting after a
+      // moment and ask directly: a short hitch beats a page with no gradient.
       if (
         state === 'pending' &&
-        (!parallel || gl.getProgramParameter(program, COMPLETION_STATUS_KHR))
+        (!parallel ||
+          gl.getProgramParameter(program, COMPLETION_STATUS_KHR) === true ||
+          performance.now() - started > COMPILE_WAIT_MS)
       ) {
         finish();
       }
