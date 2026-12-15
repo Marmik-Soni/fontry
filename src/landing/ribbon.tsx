@@ -11,8 +11,10 @@ const GRAIN_DELAY_MS = 1500;
 // they drift in from. Also the one still frame for reduced motion.
 const START_TIME = 178;
 const SPEED = 1.25;
-// The opening: the ribbons drift in from the top-right and bottom-left corners.
-const ENTRY_HOLD_MS = 150;
+// The opening: the ribbons drift in from the top-right and bottom-left corners. It is timed
+// from the page load (performance.now() counts from navigation), not from when this code runs,
+// so it starts with the wordmark intro (100 ms delay in landing.css) however late hydration is.
+const ENTRY_DELAY_MS = 100;
 const ENTRY_GROW_MS = 4200;
 // Time constant of the light/dark fade of the gradient, about a second in all.
 const DARK_EASE_S = 0.26;
@@ -75,6 +77,7 @@ export function Ribbon() {
 
     // Without a GPU every frame would load the CPU, so it holds still like reduced motion.
     const still = ribbon.software || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) canvas.dataset['still'] = '';
     const resize = () => ribbon.resize(window.innerWidth, window.innerHeight);
     resize();
 
@@ -82,11 +85,10 @@ export function Ribbon() {
     let last = -Infinity;
     let clock = START_TIME;
     let previous = performance.now();
-    const started = previous;
     const isDark = () => (currentTheme() === 'dark' ? 1 : 0);
     let dark = isDark();
     const entry = (now: number) =>
-      still ? 1 : Math.min(1, Math.max(0, (now - started - ENTRY_HOLD_MS) / ENTRY_GROW_MS));
+      still ? 1 : Math.min(1, Math.max(0, (now - ENTRY_DELAY_MS) / ENTRY_GROW_MS));
     const draw = (now: number) => {
       ribbon.draw(clock, dark, entry(now));
       canvas.dataset['ready'] = '';
