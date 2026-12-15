@@ -33,17 +33,24 @@ export class WaveScheduler {
     return this.#idleWaves;
   }
 
-  /** Call once at least one other font can be shown. Starts the idle countdown. */
+  /**
+   * Call once at least one other font can be shown. Plays a hover that came in before then,
+   * otherwise starts the idle countdown.
+   */
   markReady() {
     if (this.#ready) return;
     this.#ready = true;
+    if (this.#pending) {
+      this.#pending = false;
+      this.#start('hover');
+      return;
+    }
     this.#scheduleIdle(IDLE_START_MS);
   }
 
-  /** A hover or tap. Does nothing until a font is ready. */
+  /** A hover or tap. Before any font is ready it is remembered (once) and plays when one is. */
   request() {
-    if (!this.#ready) return;
-    if (this.#running) {
+    if (!this.#ready || this.#running) {
       this.#pending = true;
       return;
     }
@@ -59,6 +66,7 @@ export class WaveScheduler {
   dispose() {
     this.#clearTimer();
     this.#ready = false;
+    this.#pending = false;
   }
 
   #start(kind: WaveKind) {

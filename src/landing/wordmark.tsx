@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { type PoolFont, WORD, loadPool } from './font-pool';
+import { POOL, type PoolFont, WORD, loadPool, shuffled } from './font-pool';
 import { type WaveKind, WaveScheduler } from './wave-scheduler';
 
 // The live "Fontry" wordmark. React renders the pre-built word; the wave itself is plain
@@ -12,6 +12,9 @@ import { type WaveKind, WaveScheduler } from './wave-scheduler';
 
 const BRAND: PoolFont = { family: 'fy-brand', scale: 1 };
 const RECENT = 4;
+// Fonts start loading once the opening has played (timed from the page load), or at the
+// first hover, whichever comes first. Nothing downloads while the opening animates.
+const LOAD_AFTER_MS = 4300;
 const TIMING: Record<WaveKind, { stagger: number; half: number }> = {
   hover: { stagger: 30, half: 100 },
   idle: { stagger: 60, half: 150 },
@@ -117,32 +120,45 @@ export function Wordmark() {
     const scheduler = new WaveScheduler(run, { idle: !reduced });
     const controller = new AbortController();
 
+    // One font at a time, in a new random order each visit. The first ones are ready a moment
+    // after loading starts; the rest keep trickling in, one by one, in the background.
+    let loading = false;
+    const load = () => {
+      if (loading) return;
+      loading = true;
+      void loadPool(
+        shuffled(POOL),
+        (font) => {
+          ready.push(font);
+          scheduler.markReady();
+        },
+        controller.signal,
+      ).catch(() => {});
+    };
+    // With reduced motion there is no idle cycle, so fonts only load once someone hovers.
+    const loadTimer = reduced
+      ? undefined
+      : setTimeout(load, Math.max(0, LOAD_AFTER_MS - performance.now()));
+
+    const hover = () => {
+      load();
+      scheduler.request();
+    };
     const onEnter = (event: PointerEvent) => {
-      if (event.pointerType !== 'touch') scheduler.request();
+      if (event.pointerType !== 'touch') hover();
     };
     const onDown = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') scheduler.request();
+      if (event.pointerType === 'touch') hover();
     };
     const onVisibility = () => scheduler.setHidden(document.hidden);
     box.addEventListener('pointerenter', onEnter);
     box.addEventListener('pointerdown', onDown);
     document.addEventListener('visibilitychange', onVisibility);
 
-    const start = () => {
-      void loadPool((font) => {
-        ready.push(font);
-        scheduler.markReady();
-      }, controller.signal).catch(() => {});
-    };
-    const hasIdle = 'requestIdleCallback' in window;
-    const idle = hasIdle ? requestIdleCallback(start, { timeout: 2000 }) : 0;
-    const fallback = hasIdle ? undefined : setTimeout(start, 200);
-
     return () => {
       controller.abort();
       scheduler.dispose();
-      if (hasIdle) cancelIdleCallback(idle);
-      clearTimeout(fallback);
+      clearTimeout(loadTimer);
       box.removeEventListener('pointerenter', onEnter);
       box.removeEventListener('pointerdown', onDown);
       document.removeEventListener('visibilitychange', onVisibility);
