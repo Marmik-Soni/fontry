@@ -58,9 +58,17 @@ export function privateFamily(name: string) {
   return `fy-g-${name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}`;
 }
 
-export function poolCssUrl(names: readonly string[] = POOL) {
-  const families = names.map((name) => `family=${name.replaceAll(' ', '+')}`).join('&');
-  return `https://fonts.googleapis.com/css2?${families}&text=${WORD}&display=block`;
+/** One tiny subset of one font: only the letters of the word. */
+export function fontCssUrl(name: string) {
+  return `https://fonts.googleapis.com/css2?family=${name.replaceAll(' ', '+')}&text=${WORD}&display=block`;
+}
+
+/** A new random order of the pool, so every visit meets different fonts first. */
+export function shuffled<T>(items: readonly T[], random = Math.random) {
+  const rest = [...items];
+  const out: T[] = [];
+  while (rest.length > 0) out.push(...rest.splice(Math.floor(random() * rest.length), 1));
+  return out;
 }
 
 /** Reads `font-family` and the first `src: url(…)` of every `@font-face` in Google's CSS. */
@@ -96,24 +104,60 @@ function measure(family: string) {
   };
 }
 
+/** Gives up after this many failures in a row (offline, or Google Fonts blocked). */
+const MAX_FAILURES = 3;
+
 /**
- * Loads the pool and calls `onFont` for each font as soon as it is fully loaded, so a
- * swap never shows a fallback. Failures (offline, blocked) are ignored on purpose.
+ * Loads the pool one font at a time, in a random order, and calls `onFont` once each font
+ * is fully loaded, so a swap never shows a fallback. Never more than one download at a
+ * time, and the main thread gets a breather between fonts, so the page stays smooth while
+ * the rest of the pool trickles in. Fonts that fail are skipped.
  */
-export async function loadPool(onFont: (font: PoolFont) => void, signal: AbortSignal) {
+export async function loadPool(
+  names: readonly string[],
+  onFont: (font: PoolFont) => void,
+  signal: AbortSignal,
+) {
   await document.fonts.load(`100px fy-brand`, WORD);
   const brand = measure('fy-brand');
-  const response = await fetch(poolCssUrl(), { signal });
-  if (!response.ok) return;
-  const faces = parseFontFaces(await response.text());
-  await Promise.allSettled(
-    faces.map(async ({ name, url }) => {
-      const family = privateFamily(name);
-      const face = new FontFace(family, `url(${url})`, { display: 'block' });
-      await face.load();
+  let failures = 0;
+  for (const name of names) {
+    if (signal.aborted || failures >= MAX_FAILURES) return;
+    try {
+      // One after the other on purpose: never more than one font download at a time.
+      // oxlint-disable-next-line no-await-in-loop
+      const font = await loadOne(name, brand, signal);
       if (signal.aborted) return;
-      document.fonts.add(face);
-      onFont({ family, scale: fitScale(brand, measure(family)) });
-    }),
-  );
+      onFont(font);
+      failures = 0;
+    } catch {
+      failures += 1;
+    }
+    // oxlint-disable-next-line no-await-in-loop
+    await breather();
+  }
+}
+
+async function loadOne(
+  name: string,
+  brand: { width: number; height: number },
+  signal: AbortSignal,
+) {
+  const response = await fetch(fontCssUrl(name), { signal });
+  if (!response.ok) throw new Error(`css ${response.status}`);
+  const face = parseFontFaces(await response.text())[0];
+  if (!face) throw new Error('no @font-face');
+  const family = privateFamily(face.name);
+  const font = new FontFace(family, `url(${face.url})`, { display: 'block' });
+  await font.load();
+  document.fonts.add(font);
+  return { family, scale: fitScale(brand, measure(family)) };
+}
+
+/** Waits for a quiet moment on the main thread (or a short pause where that is unsupported). */
+function breather() {
+  return new Promise<void>((resolve) => {
+    if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 1000 });
+    else setTimeout(resolve, 50);
+  });
 }

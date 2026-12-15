@@ -1,17 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import { POOL, fitScale, parseFontFaces, poolCssUrl, privateFamily } from './font-pool';
+import { POOL, fitScale, fontCssUrl, parseFontFaces, privateFamily, shuffled } from './font-pool';
 
 describe('font pool', () => {
   it('has 32 different fonts', () => {
     expect(new Set(POOL).size).toBe(32);
   });
 
-  it('asks Google Fonts for one tiny subset of every font in one request', () => {
-    const url = new URL(poolCssUrl(['Bebas Neue', 'Nabla']));
+  it('asks Google Fonts for a tiny subset of one font per request', () => {
+    const url = new URL(fontCssUrl('Bebas Neue'));
     expect(url.origin).toBe('https://fonts.googleapis.com');
-    expect(url.searchParams.getAll('family')).toEqual(['Bebas Neue', 'Nabla']);
+    expect(url.searchParams.getAll('family')).toEqual(['Bebas Neue']);
     expect(url.searchParams.get('text')).toBe('Fontry');
+  });
+
+  it('shuffles the pool without losing or repeating a font', () => {
+    const order = shuffled(POOL);
+    expect(order).toHaveLength(POOL.length);
+    expect(new Set(order)).toEqual(new Set(POOL));
+    // A fixed "random" gives a fixed, different order.
+    expect(shuffled(['a', 'b', 'c'], () => 0.99)).toEqual(['c', 'b', 'a']);
   });
 
   it('uses private family names', () => {

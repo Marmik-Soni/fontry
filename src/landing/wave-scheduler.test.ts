@@ -23,11 +23,15 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('hover waves', () => {
-  it('does nothing until a font is ready', async () => {
-    const { scheduler, waves } = setup();
+  it('remembers a hover from before a font is ready and plays it once one is', async () => {
+    const { scheduler, waves } = setup({ idle: false });
+    scheduler.request();
     scheduler.request();
     await vi.advanceTimersByTimeAsync(1000);
     expect(waves).toEqual([]);
+    scheduler.markReady();
+    await vi.advanceTimersByTimeAsync(WAVE_MS * 5);
+    expect(waves).toEqual(['hover']);
   });
 
   it('never cuts a running wave and never builds a queue', async () => {
