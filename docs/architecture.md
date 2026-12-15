@@ -142,6 +142,13 @@ One package, no monorepo.
 - **The canvas code must already be loaded at click time.** If it isn't, we wait for it before starting the transition.
 - Browsers without View Transitions switch instantly. Reduced motion gets a quick fade.
 
+### Coming-soon phase (until the canvas ships)
+
+- `/` shows only the "Fontry" wordmark (live font swaps as above) and the tagline "Feel the fonts." on a white page. No CTA, no links, no form.
+- **Background:** a living ribbon gradient, one WebGL fragment shader (`src/landing/ribbon-shader.ts`): two domain-warped ribbons in the brand colours, drawn at 3/4 resolution capped at 1600 px, 30 fps, paused when the tab is hidden, still with reduced motion, a CSS gradient without WebGL. A film grain overlay is drawn once as a 256 px noise tile at device-pixel size.
+- **Text is "tinted ink":** near-black (`#2a2a2a` wordmark, `#262626` tagline) with `mix-blend-mode: multiply`, so the ribbon tints the words where it passes under them.
+- **Poster corners** replace the footer: "Coming soon" bottom-left, the year (2027) bottom-right, small Inter text. No social links on the site.
+
 ### Tab titles
 
 - Landing: `fontry • feel the fonts`
