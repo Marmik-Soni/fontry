@@ -32,17 +32,14 @@ void main(){
  float b1=band(s,t,1.,.36)+band(s,t,1.,.9)*.35;
  float b2=(band(s2,t+11.,.8,.3)+band(s2,t+11.,.8,.8)*.3)*.85;
  float I=clamp(b1+b2,0.,1.);
- /* Entry (E: 0 -> 1): the light starts as two textured glows by the top-right and bottom-left
-    corners, like the share image, and grows out of them until the whole ribbon is free. */
- float tx=fbm(w*1.1+vec2(t*.05,-t*.04)+q*2.2);
+ /* Entry (E: 0 -> 1): the ribbons drift in from the top-right and bottom-left corners. A soft,
+    liquid-edged reveal travels along that diagonal towards the middle while the light fades up. */
  vec2 a=R/min(R.x,R.y);
- float rad=mix(1.25,5.,E)+(q.y-.5)*.9;
- float d1=length(p-a*vec2(1.,.5)),d2=length(p+a*vec2(1.,.4));
- float g=max(smoothstep(rad,rad-1.1,d1),smoothstep(rad,rad-1.1,d2));
- I=mix(max(I*g,g),I*g,smoothstep(0.,.35,E));
+ float u=abs(dot(p,a))/dot(a,a);                 /* 0 in the middle, 1 at those two corners */
+ float front=mix(1.15,-.5,E);
+ I*=smoothstep(front-.55,front+.25,u+(q.y-.5)*.6)*smoothstep(0.,.5,E+.15);
  float base=q.x*.5+t*.025;
  vec3 col=(ramp(base+s.x*.18)*b1+ramp(base+s2.x*.18+.33)*b2)/max(b1+b2,1e-3);
- col=mix(ramp(clamp((tx-.22)*1.05,0.,.5)),col,clamp((b1+b2)*2.5,0.,1.)); /* glow colour where the ribbon is thin */
  col+=vec3(1.,.88,.9)*pow(clamp(b1+b2,0.,1.),4.)*.12;  /* soft hot core */
  vec3 bg=mix(vec3(1.),vec3(.027,.024,.043),D);        /* D eases 0 (white) -> 1 (dark) */
  gl_FragColor=vec4(mix(bg,col,mix(pow(I,.9)*.95,I,D)),1.);}
@@ -57,7 +54,7 @@ export interface Ribbon {
   resize(width: number, height: number): void;
   /**
    * Draws one frame. Time is in seconds; dark eases 0 (white page) -> 1 (dark page);
-   * entry eases 0 (two corner glows) -> 1 (the full ribbon).
+   * entry eases 0 (nothing yet) -> 1 (the full ribbon, arrived from two corners).
    */
   draw(time: number, dark: number, entry: number): void;
 }
