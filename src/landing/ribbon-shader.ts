@@ -40,13 +40,21 @@ void main(){gl_FragColor=vec4(scene(gl_FragCoord.xy),1.);}
 `;
 
 export interface Ribbon {
+  /** True when WebGL runs in software (no GPU): the page then shows one still frame. */
+  software: boolean;
   resize(width: number, height: number): void;
   /** Draws one frame. Time is in seconds. */
   draw(time: number): void;
 }
 
 export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false });
+  const options: WebGLContextAttributes = { antialias: false, alpha: false, depth: false };
+  // The browser refuses a context with this flag when WebGL would run on the CPU.
+  const fast: WebGLRenderingContext | null = canvas.getContext('webgl', {
+    ...options,
+    failIfMajorPerformanceCaveat: true,
+  });
+  const gl: WebGLRenderingContext | null = fast ?? canvas.getContext('webgl', options);
   if (!gl) return null;
 
   const compile = (type: number, source: string) => {
@@ -75,7 +83,12 @@ export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
   const uSize = gl.getUniformLocation(program, 'R');
   const uTime = gl.getUniformLocation(program, 'T');
 
+  // Chrome still hands out a SwiftShader (CPU) context with the flag above, so check the name too.
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+
   return {
+    software: !fast || /swiftshader|llvmpipe|softpipe|software/i.test(renderer),
     resize(width, height) {
       // Pure blur, so 3/4 resolution looks identical and saves power. Capped at 1600 px.
       const scale = Math.min(0.75, 1600 / Math.max(width, 1));

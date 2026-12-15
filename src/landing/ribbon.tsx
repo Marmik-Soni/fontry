@@ -29,7 +29,7 @@ function grainTile() {
 /**
  * The living ribbon gradient behind the landing page, with a fine film grain on top.
  * It flows at 30 frames a second, pauses while the tab is hidden, and holds still with
- * reduced motion. Without WebGL the page shows a still CSS gradient instead.
+ * reduced motion or without a GPU. Without WebGL the page shows a still CSS gradient instead.
  */
 export function Ribbon() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -54,7 +54,8 @@ export function Ribbon() {
       return undefined;
     }
 
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Without a GPU every frame would load the CPU, so it holds still like reduced motion.
+    const still = ribbon.software || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const resize = () => ribbon.resize(window.innerWidth, window.innerHeight);
     resize();
 
@@ -77,7 +78,7 @@ export function Ribbon() {
 
     const start = () => {
       cancelAnimationFrame(frame);
-      if (reduced) {
+      if (still) {
         draw();
         return;
       }
@@ -88,7 +89,7 @@ export function Ribbon() {
     const onResize = () => {
       resize();
       sizeGrain();
-      if (reduced) draw();
+      if (still) draw();
     };
     const onVisibility = () => {
       if (document.hidden) cancelAnimationFrame(frame);
