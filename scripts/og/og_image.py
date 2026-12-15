@@ -1,5 +1,6 @@
 # Builds public/og.jpg (docs/architecture.md section 3): the approved OG look, two corner
-# glows of warped-noise liquid mesh with grain, under the text layer from scripts/og-text.ts.
+# glows of warped-noise liquid mesh with grain, under the text layer from scripts/og-text.ts
+# multiplied in (tinted ink).
 # Same seeds as the approved image, so the glows match it exactly.
 # Run: python3 scripts/og/og_image.py og-text.png public/og.jpg   (needs numpy and Pillow)
 import sys, numpy as np
@@ -42,7 +43,7 @@ col=col+rng.normal(0,6,(H,W,1))
 col=np.clip(col,0,255)
 src, dst = sys.argv[1], sys.argv[2]
 txt = np.asarray(Image.open(src).convert('RGB'), np.float32)
-ink = 1 - txt.min(2, keepdims=True) / 255
-out = (255 * (1 - m) + col * m) * (1 - ink) + txt * ink
+# Tinted ink, as on the page: the near-black text multiplies into the glows.
+out = (255 * (1 - m) + col * m) * (txt / 255)
 img = Image.fromarray(out.astype(np.uint8)).resize((1200, 630), Image.LANCZOS)
 img.save(dst, 'JPEG', quality=86, optimize=True, progressive=True)
