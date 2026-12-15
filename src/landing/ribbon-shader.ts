@@ -51,6 +51,11 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 export interface Ribbon {
   /** True when WebGL runs in software (no GPU): the page then shows one still frame. */
   software: boolean;
+  /**
+   * The shader compiles in the background where the browser allows it, so the page never
+   * freezes for it. Ask each frame: 'pending' until it can draw, then 'ready' (or 'failed').
+   */
+  status(): 'pending' | 'ready' | 'failed';
   resize(width: number, height: number): void;
   /**
    * Draws one frame. Time is in seconds; dark eases 0 (white page) -> 1 (dark page);
@@ -59,8 +64,18 @@ export interface Ribbon {
   draw(time: number, dark: number, entry: number): void;
 }
 
+// KHR_parallel_shader_compile: lets the driver compile off the main thread.
+const COMPLETION_STATUS_KHR = 0x91_b1;
+
 export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
-  const options: WebGLContextAttributes = { antialias: false, alpha: false, depth: false };
+  // low-power: a gradient never needs the big GPU, and waking it up on a dual-GPU laptop
+  // costs a visible hitch.
+  const options: WebGLContextAttributes = {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    powerPreference: 'low-power',
+  };
   // The browser refuses a context with this flag when WebGL would run on the CPU.
   const fast: WebGLRenderingContext | null = canvas.getContext('webgl', {
     ...options,
@@ -68,50 +83,73 @@ export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
   });
   const gl: WebGLRenderingContext | null = fast ?? canvas.getContext('webgl', options);
   if (!gl) return null;
-
-  const compile = (type: number, source: string) => {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
-  };
-  const vertex = compile(gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl.FRAGMENT_SHADER, FRAGMENT);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-
-  // One triangle that covers the screen.
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-
-  const uSize = gl.getUniformLocation(program, 'R');
-  const uTime = gl.getUniformLocation(program, 'T');
-  const uDark = gl.getUniformLocation(program, 'D');
-  const uEntry = gl.getUniformLocation(program, 'E');
-
   // Chrome still hands out a SwiftShader (CPU) context with the flag above, so check the name too.
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
 
+  const vertex = gl.createShader(gl.VERTEX_SHADER);
+  const fragment = gl.createShader(gl.FRAGMENT_SHADER);
+  const program = gl.createProgram();
+  if (!vertex || !fragment || !program) return null;
+  gl.shaderSource(vertex, VERTEX);
+  gl.shaderSource(fragment, FRAGMENT);
+  gl.compileShader(vertex);
+  gl.compileShader(fragment);
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  // Asking for any compile or link result before the driver is done blocks the main thread,
+  // so nothing is checked until the extension says the work is finished.
+  gl.linkProgram(program);
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') !== null;
+
+  let state: 'pending' | 'ready' | 'failed' = 'pending';
+  let size: [number, number] = [1, 1];
+  let uSize: WebGLUniformLocation | null = null;
+  let uTime: WebGLUniformLocation | null = null;
+  let uDark: WebGLUniformLocation | null = null;
+  let uEntry: WebGLUniformLocation | null = null;
+
+  const finish = () => {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      state = 'failed';
+      return;
+    }
+    gl.useProgram(program);
+    // One triangle that covers the screen.
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    uSize = gl.getUniformLocation(program, 'R');
+    uTime = gl.getUniformLocation(program, 'T');
+    uDark = gl.getUniformLocation(program, 'D');
+    uEntry = gl.getUniformLocation(program, 'E');
+    gl.uniform2f(uSize, ...size);
+    state = 'ready';
+  };
+
   return {
     software: !fast || /swiftshader|llvmpipe|softpipe|software/i.test(renderer),
+    status() {
+      if (
+        state === 'pending' &&
+        (!parallel || gl.getProgramParameter(program, COMPLETION_STATUS_KHR))
+      ) {
+        finish();
+      }
+      return state;
+    },
     resize(width, height) {
       // Pure blur, so 3/4 resolution looks identical and saves power. Capped at 1600 px.
       const scale = Math.min(0.75, 1600 / Math.max(width, 1));
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
+      size = [canvas.width, canvas.height];
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(uSize, canvas.width, canvas.height);
+      if (state === 'ready') gl.uniform2f(uSize, ...size);
     },
     draw(time, dark, entry) {
+      if (state !== 'ready') return;
       gl.uniform1f(uTime, time);
       gl.uniform1f(uDark, ease(dark));
       gl.uniform1f(uEntry, ease(entry));
