@@ -19,13 +19,16 @@ const ENTRY_GROW_MS = 4200;
 // Time constant of the light/dark fade of the gradient, about a second in all.
 const DARK_EASE_S = 0.26;
 
-/** A tile of random grey noise, drawn once. Shown at device-pixel size so it never stripes. */
-function grainTile() {
+/**
+ * A tile of random grey noise, made once. Shown at device-pixel size so it never stripes.
+ * Encoded off the main thread (toBlob) into a blob: URL, which the caller must revoke.
+ */
+function grainTile(done: (url: string) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = GRAIN_TILE;
   canvas.height = GRAIN_TILE;
   const context = canvas.getContext('2d');
-  if (!context) return null;
+  if (!context) return;
   const image = context.createImageData(GRAIN_TILE, GRAIN_TILE);
   for (let i = 0; i < image.data.length; i += 4) {
     const value = Math.floor(Math.random() * 256);
@@ -35,7 +38,9 @@ function grainTile() {
     image.data[i + 3] = 255;
   }
   context.putImageData(image, 0, 0);
-  return canvas.toDataURL();
+  canvas.toBlob((blob) => {
+    if (blob) done(URL.createObjectURL(blob));
+  });
 }
 
 /**
@@ -48,22 +53,39 @@ export function Ribbon() {
   const grainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // The grain is decoration: it is drawn once the wordmark intro has played, so it never
-    // competes with the first paint (a data-URL image counts as a request to Lighthouse).
+    // The grain is decoration: it is made in a quiet moment once the wordmark intro has played,
+    // so it never competes with the first paint or the opening (an image also counts as a
+    // request to Lighthouse).
     const grain = grainRef.current;
+    let grainUrl = '';
+    let stopped = false;
+    let grainIdle = 0;
     const sizeGrain = () => {
       if (grain) grain.style.backgroundSize = `${GRAIN_TILE / window.devicePixelRatio}px`;
     };
+    const makeGrain = () =>
+      grainTile((url) => {
+        if (stopped || !grain) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        grainUrl = url;
+        grain.style.backgroundImage = `url(${url})`;
+        sizeGrain();
+        grain.dataset['ready'] = '';
+      });
     const grainTimer = window.setTimeout(() => {
-      const tile = grain ? grainTile() : null;
-      if (!grain || !tile) return;
-      grain.style.backgroundImage = `url(${tile})`;
-      sizeGrain();
-      grain.dataset['ready'] = '';
+      if (!grain) return;
+      if ('requestIdleCallback' in window) {
+        grainIdle = requestIdleCallback(makeGrain, { timeout: 1000 });
+      } else makeGrain();
     }, GRAIN_DELAY_MS);
     window.addEventListener('resize', sizeGrain);
     const stopGrain = () => {
+      stopped = true;
       window.clearTimeout(grainTimer);
+      if (grainIdle) cancelIdleCallback(grainIdle);
+      if (grainUrl) URL.revokeObjectURL(grainUrl);
       window.removeEventListener('resize', sizeGrain);
     };
 
@@ -95,7 +117,14 @@ export function Ribbon() {
     };
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (now - last < FRAME_MS) return;
+      // Until the shader has compiled in the background, there is nothing to draw yet.
+      const status = ribbon.status();
+      if (status === 'failed') {
+        cancelAnimationFrame(frame);
+        canvas.dataset['fallback'] = '';
+        return;
+      }
+      if (status === 'pending' || now - last < FRAME_MS) return;
       last = now;
       const seconds = (now - previous) / 1000;
       previous = now;
@@ -118,7 +147,7 @@ export function Ribbon() {
     };
     const onResize = () => {
       resize();
-      if (still) draw(performance.now());
+      if (still && ribbon.status() === 'ready') draw(performance.now());
     };
     const onVisibility = () => {
       if (document.hidden) cancelAnimationFrame(frame);
