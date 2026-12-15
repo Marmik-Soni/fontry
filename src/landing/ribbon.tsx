@@ -8,12 +8,12 @@ const GRAIN_TILE = 256;
 // Well after the wordmark intro (100 ms delay + 650 ms) and hydration.
 const GRAIN_DELAY_MS = 1500;
 // Where the ribbons start, in shader seconds: the two strands then run between the corners
-// the opening glows sit in. Also the one still frame for reduced motion.
+// they drift in from. Also the one still frame for reduced motion.
 const START_TIME = 178;
 const SPEED = 1.25;
-// The opening: two corner glows (the share image) hold, then grow into the ribbon.
-const ENTRY_HOLD_MS = 700;
-const ENTRY_GROW_MS = 3000;
+// The opening: the ribbons drift in from the top-right and bottom-left corners.
+const ENTRY_HOLD_MS = 150;
+const ENTRY_GROW_MS = 4200;
 // Time constant of the light/dark fade of the gradient, about a second in all.
 const DARK_EASE_S = 0.26;
 
@@ -38,7 +38,7 @@ function grainTile() {
 
 /**
  * The living ribbon gradient behind the landing page, with a fine film grain on top.
- * It opens as two corner glows, then flows at 30 frames a second, pauses while the tab is hidden, and holds still with
+ * The ribbons drift in from two corners, then flow at 30 frames a second, pauses while the tab is hidden, and holds still with
  * reduced motion or without a GPU. Without WebGL the page shows a still CSS gradient instead.
  */
 export function Ribbon() {
