@@ -1,8 +1,7 @@
 import type { LinksFunction, MetaFunction } from 'react-router';
 
 import brandFont from '@/assets/fonts/instrument-serif-regular.woff2?url';
-import { Glows } from '@/landing/glows';
-import { SiteFooter } from '@/landing/site-footer';
+import { Ribbon } from '@/landing/ribbon';
 import { Wordmark } from '@/landing/wordmark';
 import { SITE_DESCRIPTION, SITE_URL } from '@/site';
 
@@ -39,13 +38,15 @@ export const links: LinksFunction = () => [
 export default function Landing() {
   return (
     <div className="landing">
-      <Glows />
+      <Ribbon />
       <main className="landing-main">
-        <p className="landing-tag">Coming soon</p>
         <Wordmark />
         <p className="landing-tagline">Feel the fonts.</p>
       </main>
-      <SiteFooter />
+      <footer className="landing-corners">
+        <p>Coming soon</p>
+        <p>2027</p>
+      </footer>
     </div>
   );
 }

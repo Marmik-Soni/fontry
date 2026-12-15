@@ -1,8 +1,6 @@
 import type { MetaFunction } from 'react-router';
 import { Link } from 'react-router';
 
-import { SiteFooter } from '@/landing/site-footer';
-
 import '@/landing/landing.css';
 
 export const meta: MetaFunction = () => [
@@ -19,7 +17,6 @@ export default function NotFound() {
           Back to Fontry
         </Link>
       </main>
-      <SiteFooter />
     </div>
   );
 }
