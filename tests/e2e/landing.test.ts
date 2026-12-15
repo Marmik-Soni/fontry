@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { blockGoogleFonts, fakeGoogleFonts } from './google-fonts';
 
-// The coming-soon landing page: the live wordmark, the footer and the response headers.
+// The coming-soon landing page: the live wordmark, the poster corners and the response headers.
 
 const word = (page: import('@playwright/test').Page) => page.locator('.wm-box > .wm-word');
 
@@ -42,24 +42,19 @@ test('nothing scrolls sideways on a 320px screen', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('the footer links open in a new tab', async ({ page }) => {
+test('the poster corners sit in the bottom corners', async ({ page }) => {
   await blockGoogleFonts(page);
   await page.goto('/');
+  const viewport = page.viewportSize();
   const footer = page.getByRole('contentinfo');
-  const links = [
-    ['LinkedIn', 'https://www.linkedin.com/in/marmiksoni'],
-    ['Bluesky', 'https://bsky.app/profile/marmiksoni.co'],
-    ['GitHub', 'https://github.com/Marmik-Soni/fontry'],
-    ['Marmik Soni', 'https://marmiksoni.co'],
-  ] as const;
-  await Promise.all(
-    links.map(async ([name, href]) => {
-      const link = footer.getByRole('link', { name, exact: true });
-      await expect(link).toHaveAttribute('href', href);
-      await expect(link).toHaveAttribute('target', '_blank');
-      await expect(link).toHaveAttribute('rel', /noopener/);
-    }),
-  );
+  const soon = await footer.getByText('Coming soon').boundingBox();
+  const year = await footer.getByText('2027').boundingBox();
+  expect(soon && year && viewport).toBeTruthy();
+  if (!soon || !year || !viewport) return;
+  expect(soon.x).toBeLessThan(viewport.width / 4);
+  expect(year.x + year.width).toBeGreaterThan((viewport.width * 3) / 4);
+  expect(soon.y).toBeGreaterThan(viewport.height * 0.85);
+  expect(Math.abs(soon.y - year.y)).toBeLessThan(1);
 });
 
 test('pages are served with the security headers', async ({ request }) => {

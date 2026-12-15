@@ -38,27 +38,37 @@
   }
 }
 
-/* The live glows, behind everything. No background on body or main, so they show through. */
-.glows {
+/* The living ribbon gradient, behind everything. No background on body or main, so it shows through. */
+.ribbon {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   width: 100%;
   height: 100%;
   opacity: 0;
   transition: opacity 600ms ease-out;
 }
 
-.glows[data-ready] {
+.ribbon[data-ready] {
   opacity: 1;
 }
 
-/* Without WebGL: soft CSS glows in the same corners. */
-.glows[data-fallback] {
+/* Without WebGL: a still gradient in the same colours. */
+.ribbon[data-fallback] {
   opacity: 1;
   background:
-    radial-gradient(ellipse 30% 40% at 0% 85%, #eb2346cc, #c8199666 45%, transparent 75%),
-    radial-gradient(ellipse 30% 40% at 100% 15%, #820aaacc, #f5785f66 45%, transparent 75%);
+    radial-gradient(ellipse 60% 35% at 35% 70%, #eb2346aa, #c8199655 50%, transparent 80%),
+    radial-gradient(ellipse 55% 35% at 65% 30%, #820aaaaa, #f5785f55 50%, transparent 80%), #fff;
+}
+
+/* Film grain over the gradient. Its tile is drawn at device-pixel size by ribbon.tsx. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
 .landing-main {
@@ -71,21 +81,8 @@
   text-align: center;
 }
 
-.landing-tag {
-  margin-bottom: 16px;
-  padding: 4px 12px;
-  border: 1px solid #e6e6e6;
-  border-radius: 999px;
-  color: #555;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  line-height: 16px;
-  text-transform: uppercase;
-}
-
-/* Wordmark and tagline are drawn white with `difference`: black on white, and the glow's
-   negative wherever a glow drifts under them. */
+/* "Tinted ink": near-black multiplied into the page, so wherever the ribbon passes under the
+   words they take on a deep tint of its colour instead of fighting it. */
 .wm {
   width: 100%;
   font-weight: 400;
@@ -97,8 +94,8 @@
   width: min(100%, calc(var(--wm-size) * 2.6));
   height: calc(var(--wm-size) * 1.25);
   margin-inline: auto;
-  color: #fff;
-  mix-blend-mode: difference;
+  color: #2a2a2a;
+  mix-blend-mode: multiply;
 }
 
 .wm-word,
@@ -122,81 +119,31 @@
 }
 
 .landing-tagline {
-  margin-top: 4px;
-  /* Translucent white under `difference` renders #292929 on white. Contrast checkers can't
-     model blend modes, so they see white on white and leave it for manual review. */
-  color: rgb(255 255 255 / 0.84);
+  margin-top: 0.1em;
+  color: #262626;
   font-family: var(--font-brand);
-  font-size: clamp(22px, 2.4vw, 36px);
+  font-size: clamp(26px, calc(var(--wm-size) * 0.18), 48px);
   font-style: italic;
   line-height: 1.2;
-  mix-blend-mode: difference;
+  mix-blend-mode: multiply;
 }
 
-@media (min-width: 640px) {
-  .landing-tag {
-    margin-bottom: 20px;
-  }
-  .landing-tagline {
-    margin-top: 6px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .landing-tag {
-    margin-bottom: 24px;
-  }
-  .landing-tagline {
-    margin-top: 8px;
-  }
-}
-
-.site-footer {
+/* Poster corners: "Coming soon" bottom-left, the year bottom-right. */
+.landing-corners {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  justify-content: space-between;
   padding-bottom: 20px;
-  color: var(--color-muted);
+  color: #2a2a2a;
   font-size: 13px;
-  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 16px;
+  mix-blend-mode: multiply;
 }
 
 @media (min-width: 640px) {
-  .site-footer {
+  .landing-corners {
     padding-bottom: 28px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .site-footer {
-    padding-bottom: 32px;
-  }
-}
-
-.site-footer a {
-  display: inline-block;
-  padding: 2px 4px;
-  border-radius: 4px;
-  text-underline-offset: 3px;
-}
-
-.site-footer a:hover,
-.site-footer a:focus-visible {
-  text-decoration: underline;
-}
-
-.site-footer a:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 3px;
-}
-
-@media (pointer: coarse) {
-  .site-footer a {
-    padding: 12px 6px;
-  }
-  .site-footer {
-    gap: 0;
   }
 }
 
@@ -223,14 +170,13 @@
   .landing-tagline {
     animation: landing-fade 350ms ease-out 450ms both;
   }
-  .landing-tag,
-  .site-footer {
+  .landing-corners {
     animation: landing-fade 300ms ease-out 600ms both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glows {
+  .ribbon {
     transition: none;
   }
 }
