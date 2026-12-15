@@ -4,6 +4,8 @@ import { createRibbon } from './ribbon-shader';
 
 const FRAME_MS = 1000 / 30;
 const GRAIN_TILE = 256;
+// Well after the wordmark intro (100 ms delay + 650 ms) and hydration.
+const GRAIN_DELAY_MS = 1500;
 // Where the ribbons start, in shader seconds. Also the one still frame for reduced motion.
 const START_TIME = 8;
 
@@ -36,22 +38,31 @@ export function Ribbon() {
   const grainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // The grain is decoration: it is drawn once the wordmark intro has played, so it never
+    // competes with the first paint (a data-URL image counts as a request to Lighthouse).
     const grain = grainRef.current;
-    const tile = grain ? grainTile() : null;
     const sizeGrain = () => {
       if (grain) grain.style.backgroundSize = `${GRAIN_TILE / window.devicePixelRatio}px`;
     };
-    if (grain && tile) {
+    const grainTimer = window.setTimeout(() => {
+      const tile = grain ? grainTile() : null;
+      if (!grain || !tile) return;
       grain.style.backgroundImage = `url(${tile})`;
       sizeGrain();
-    }
+      grain.dataset['ready'] = '';
+    }, GRAIN_DELAY_MS);
+    window.addEventListener('resize', sizeGrain);
+    const stopGrain = () => {
+      window.clearTimeout(grainTimer);
+      window.removeEventListener('resize', sizeGrain);
+    };
 
     const canvas = canvasRef.current;
-    if (!canvas) return undefined;
+    if (!canvas) return stopGrain;
     const ribbon = createRibbon(canvas);
     if (!ribbon) {
       canvas.dataset['fallback'] = '';
-      return undefined;
+      return stopGrain;
     }
 
     // Without a GPU every frame would load the CPU, so it holds still like reduced motion.
@@ -88,7 +99,6 @@ export function Ribbon() {
     };
     const onResize = () => {
       resize();
-      sizeGrain();
       if (still) draw();
     };
     const onVisibility = () => {
@@ -105,6 +115,7 @@ export function Ribbon() {
     document.addEventListener('visibilitychange', onVisibility);
     canvas.addEventListener('webglcontextlost', onLost);
     return () => {
+      stopGrain();
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
