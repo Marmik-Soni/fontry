@@ -144,10 +144,13 @@ One package, no monorepo.
 
 ### Coming-soon phase (until the canvas ships)
 
-- `/` shows only the "Fontry" wordmark (live font swaps as above) and the tagline "Feel the fonts." on a white page. No CTA, no links, no form.
-- **Background:** a living ribbon gradient, one WebGL fragment shader (`src/landing/ribbon-shader.ts`): two domain-warped ribbons in the brand colours, drawn at 3/4 resolution capped at 1600 px, 30 fps, paused when the tab is hidden, still with reduced motion, a CSS gradient without WebGL. A film grain overlay is drawn once as a 256 px noise tile at device-pixel size.
-- **Text is "tinted ink":** near-black (`#2a2a2a` wordmark, `#262626` tagline) with `mix-blend-mode: multiply`, so the ribbon tints the words where it passes under them.
-- **Poster corners** replace the footer: "Coming soon" bottom-left, the year (2027) bottom-right, small Inter text. No social links on the site.
+- `/` shows only the "Fontry" wordmark (live font swaps as above) and the tagline "Feel the fonts." No CTA, no links, no form.
+- **Background:** a living ribbon gradient, one WebGL fragment shader (`src/landing/ribbon-shader.ts`): two domain-warped ribbons in the brand colours, drawn at 3/4 resolution capped at 1600 px, 30 fps at 1.25× speed, paused when the tab is hidden. It holds one still frame with reduced motion or when WebGL runs in software (no GPU), and shows a CSS gradient without WebGL. A film grain overlay (a 256 px noise tile at device-pixel size) fades in 1.5 s after load.
+- **Opening:** the page starts as two textured glows by the top-right and bottom-left corners, matching the share image. They hold for 0.7 s, then grow over 3 s into the full ribbon.
+- **Light and dark:** the page opens in the system colour scheme and follows it live. The toggle saves a choice on the device (`localStorage` key `fontry-theme`, readable before the first paint, unlike IndexedDB), and that choice wins from then on. An inline script, hashed into the CSP, sets `html.dark` before the first paint, so there's no flash. Switching fades the gradient, the background and the text over about 1 s. `theme-color` follows the mode.
+- **Text is "tinted ink" in light mode:** near-black (`#2a2a2a` wordmark, `#262626` tagline) with `mix-blend-mode: multiply`, so the ribbon tints the words where it passes under them. The blend turns on only once a fade to light has finished. In dark mode the text is plain white.
+- **Poster corners** replace the footer: "Coming soon" bottom-left, the light/dark toggle ("Dark" / "Light") bottom-centre, and the year (2027) bottom-right, in small Inter text. There are no social links on the site.
+- **Share image:** the approved two-glow OG image (`scripts/og/og_image.py`, same seeds), with the text multiplied in as tinted ink.
 
 ### Tab titles
 
