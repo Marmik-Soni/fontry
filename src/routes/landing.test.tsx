@@ -40,7 +40,10 @@ it('shows the tagline and the poster corners, and nothing to type into', () => {
   const corners = [...container.querySelectorAll('footer p')].map((p) => p.textContent);
   expect(corners).toEqual(['Coming soon', '2027']);
   expect(container.querySelector('a')).toBeNull();
-  expect(container.querySelector('form, input, textarea, button')).toBeNull();
+  expect(container.querySelector('form, input, textarea')).toBeNull();
+  // The only button is the light/dark toggle.
+  const buttons = [...container.querySelectorAll('button')].map((b) => b.textContent);
+  expect(buttons).toEqual(['Dark']);
   expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
   expect(container.innerHTML).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}/i);
 });
