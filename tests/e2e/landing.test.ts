@@ -57,6 +57,28 @@ test('the poster corners sit in the bottom corners', async ({ page }) => {
   expect(Math.abs(soon.y - year.y)).toBeLessThan(1);
 });
 
+test('opens in the system colour scheme', async ({ page }) => {
+  await blockGoogleFonts(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toHaveText('Light');
+});
+
+test('the theme toggle switches modes and remembers the choice', async ({ page, isMobile }) => {
+  await blockGoogleFonts(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  const toggle = page.getByRole('button', { name: 'Switch to dark mode' });
+  if (isMobile) await toggle.tap();
+  else await toggle.click();
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#07060b');
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+});
+
 test('pages are served with the security headers', async ({ request }) => {
   const response = await request.get('/');
   const headers = response.headers();

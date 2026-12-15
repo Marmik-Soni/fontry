@@ -1,13 +1,21 @@
 import { useEffect, useRef } from 'react';
 
 import { createRibbon } from './ribbon-shader';
+import { currentTheme, subscribeTheme } from './theme';
 
 const FRAME_MS = 1000 / 30;
 const GRAIN_TILE = 256;
 // Well after the wordmark intro (100 ms delay + 650 ms) and hydration.
 const GRAIN_DELAY_MS = 1500;
-// Where the ribbons start, in shader seconds. Also the one still frame for reduced motion.
-const START_TIME = 8;
+// Where the ribbons start, in shader seconds: the two strands then run between the corners
+// the opening glows sit in. Also the one still frame for reduced motion.
+const START_TIME = 178;
+const SPEED = 1.25;
+// The opening: two corner glows (the share image) hold, then grow into the ribbon.
+const ENTRY_HOLD_MS = 700;
+const ENTRY_GROW_MS = 3000;
+// Time constant of the light/dark fade of the gradient, about a second in all.
+const DARK_EASE_S = 0.26;
 
 /** A tile of random grey noise, drawn once. Shown at device-pixel size so it never stripes. */
 function grainTile() {
@@ -30,7 +38,7 @@ function grainTile() {
 
 /**
  * The living ribbon gradient behind the landing page, with a fine film grain on top.
- * It flows at 30 frames a second, pauses while the tab is hidden, and holds still with
+ * It opens as two corner glows, then flows at 30 frames a second, pauses while the tab is hidden, and holds still with
  * reduced motion or without a GPU. Without WebGL the page shows a still CSS gradient instead.
  */
 export function Ribbon() {
@@ -74,32 +82,41 @@ export function Ribbon() {
     let last = -Infinity;
     let clock = START_TIME;
     let previous = performance.now();
-    const draw = () => {
-      ribbon.draw(clock);
+    const started = previous;
+    const isDark = () => (currentTheme() === 'dark' ? 1 : 0);
+    let dark = isDark();
+    const entry = (now: number) =>
+      still ? 1 : Math.min(1, Math.max(0, (now - started - ENTRY_HOLD_MS) / ENTRY_GROW_MS));
+    const draw = (now: number) => {
+      ribbon.draw(clock, dark, entry(now));
       canvas.dataset['ready'] = '';
     };
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (now - last < FRAME_MS) return;
       last = now;
-      clock += (now - previous) / 1000;
+      const seconds = (now - previous) / 1000;
       previous = now;
-      draw();
+      if (!still) clock += seconds * SPEED;
+      // Ease towards the theme, so the switch is a smooth fade.
+      const target = isDark();
+      dark += (target - dark) * (1 - Math.exp(-seconds / DARK_EASE_S));
+      if (Math.abs(target - dark) < 0.002) dark = target;
+      draw(now);
+      // A still gradient only needs frames while it fades between themes.
+      if (still && dark === target) cancelAnimationFrame(frame);
     };
 
     const start = () => {
       cancelAnimationFrame(frame);
-      if (still) {
-        draw();
-        return;
-      }
       // Resume where it paused, without a jump.
       previous = performance.now();
+      last = -Infinity;
       frame = requestAnimationFrame(tick);
     };
     const onResize = () => {
       resize();
-      if (still) draw();
+      if (still) draw(performance.now());
     };
     const onVisibility = () => {
       if (document.hidden) cancelAnimationFrame(frame);
@@ -111,11 +128,15 @@ export function Ribbon() {
     };
 
     start();
+    const stopTheme = subscribeTheme(() => {
+      if (still && !document.hidden) start();
+    });
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVisibility);
     canvas.addEventListener('webglcontextlost', onLost);
     return () => {
       stopGrain();
+      stopTheme();
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);

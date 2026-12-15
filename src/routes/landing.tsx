@@ -2,6 +2,8 @@ import type { LinksFunction, MetaFunction } from 'react-router';
 
 import brandFont from '@/assets/fonts/instrument-serif-regular.woff2?url';
 import { Ribbon } from '@/landing/ribbon';
+import { THEME_SCRIPT } from '@/landing/theme';
+import { ThemeToggle } from '@/landing/theme-toggle';
 import { Wordmark } from '@/landing/wordmark';
 import { SITE_DESCRIPTION, SITE_URL } from '@/site';
 
@@ -38,6 +40,8 @@ export const links: LinksFunction = () => [
 export default function Landing() {
   return (
     <div className="landing">
+      {/* Picks light or dark before the first paint. Hashed into the CSP at build. */}
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <Ribbon />
       <main className="landing-main">
         <Wordmark />
@@ -45,6 +49,7 @@ export default function Landing() {
       </main>
       <footer className="landing-corners">
         <p>Coming soon</p>
+        <ThemeToggle />
         <p>2027</p>
       </footer>
     </div>
