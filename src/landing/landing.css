@@ -150,11 +150,10 @@ html.dark .ribbon[data-fallback] {
   transition: color 0.9s ease;
 }
 
-/* Poster corners: "Coming soon" bottom-left, the theme toggle in the middle, the year
-   bottom-right. */
+/* Poster corners: "Coming soon 2027" bottom-left, the theme toggle bottom-right. */
 .landing-corners {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  gap: 0.4em;
   align-items: center;
   padding-bottom: 20px;
   color: #2a2a2a;
@@ -166,11 +165,11 @@ html.dark .ribbon[data-fallback] {
 }
 
 .landing-corners > :last-child {
-  justify-self: end;
+  margin-inline-start: auto;
 }
 
 .landing-theme {
-  margin: -12px 0;
+  margin: -12px -10px;
   padding: 12px 10px;
   border-radius: 4px;
   font: inherit;
