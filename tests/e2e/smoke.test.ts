@@ -5,7 +5,7 @@ import { blockGoogleFonts } from './google-fonts';
 
 // Smoke tests for the empty scaffold routes. Feature tests come with the features.
 
-// The accessibility target is WCAG 2.2 AA (docs/architecture.md section 14).
+// The accessibility target is WCAG 2.2 AA (docs/quality.md).
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 test.beforeEach(async ({ page }) => blockGoogleFonts(page));

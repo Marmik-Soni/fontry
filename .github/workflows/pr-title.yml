@@ -1,5 +1,4 @@
-# PRs are squash-merged, so the PR title becomes the commit on main.
-# It must be a scoped conventional commit (docs/architecture.md section 10).
+# The PR title must be a scoped conventional commit, like every commit (CONTRIBUTING.md).
 name: PR title
 
 on:

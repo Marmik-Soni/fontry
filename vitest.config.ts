@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-// docs/architecture.md section 10: unit tests in Node, component tests in real
+// docs/quality.md: unit tests in Node, component tests in real
 // Chromium, Firefox and WebKit through Vitest browser mode.
 export default defineConfig({
   resolve: {

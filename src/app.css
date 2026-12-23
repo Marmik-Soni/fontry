@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Self-hosted fonts under private family names (docs/architecture.md section 7),
+/* Self-hosted fonts under private family names (docs/fonts.md),
    so a copy installed on the computer can never replace them. */
 @font-face {
   font-family: fy-ui;

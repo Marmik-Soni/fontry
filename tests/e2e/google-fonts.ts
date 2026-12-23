@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import type { Page } from '@playwright/test';
 
-// Tests never hit Google Fonts (docs/architecture.md section 10). Either every request to it
+// Tests never hit Google Fonts (docs/quality.md). Either every request to it
 // fails, as if offline, or it serves one fixture font standing in for the whole pool.
 export async function blockGoogleFonts(page: Page) {
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
