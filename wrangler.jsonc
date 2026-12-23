@@ -1,5 +1,6 @@
 // Cloudflare Workers static assets (docs/architecture.md section 11).
-// Deploys run through Workers Builds: every PR gets a preview URL, main deploys production.
+// Deploys run through Workers Builds: every PR gets a preview URL, and the
+// "production" branch deploys the live site. CI moves it to main once the tests on main pass.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "fontry",

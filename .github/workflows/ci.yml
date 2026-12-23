@@ -1,5 +1,7 @@
-# CI for every pull request (docs/architecture.md section 10).
-# Branch protection needs one check from here: "ci-ok", which passes only when every job passes.
+# CI for every pull request and every push to main (docs/architecture.md section 10).
+# Branch protection needs one check from here: "ci-ok", which passes only when every job that
+# should run passes. Docs-only changes run just the format check.
+# On main, a pass moves the "production" branch forward, and Cloudflare deploys that branch.
 name: CI
 
 on:
@@ -20,8 +22,47 @@ env:
   WRANGLER_SEND_METRICS: false
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # A pull request is compared with its base. main is compared with what is live, not with the
+      # previous push: if a docs push cancels the run of a code change, that code is still in the
+      # diff, so it still gets the full run.
+      - name: Check whether only docs changed
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = pull_request ]; then
+            base=HEAD^1
+          else
+            base=refs/remotes/origin/production
+          fi
+          if git rev-parse --verify --quiet "$base^{commit}"; then
+            files=$(git diff --name-only --no-renames "$base" HEAD)
+            code=$(git diff --name-only --no-renames "$base" HEAD -- . \
+              ':(exclude)docs/**' ':(exclude,glob)**/*.md' ':(exclude)LICENSE')
+            # Markdown in these folders could end up on the site.
+            site=$(git diff --name-only --no-renames "$base" HEAD -- src public)
+            if [ -n "$files" ] && [ -z "$code$site" ]; then docs_only=true; fi
+            printf 'Changed files:\n%s\n' "$files"
+          else
+            echo "Nothing to compare with, so everything runs."
+          fi
+          echo "Docs only: $docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
   quality:
     name: quality
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,13 +73,18 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: pnpm typecheck
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: pnpm lint
       - run: pnpm format:check
-      - run: pnpm knip
+      - if: needs.changes.outputs.docs_only != 'true'
+        run: pnpm knip
 
   test:
     name: test
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -57,6 +103,8 @@ jobs:
 
   build:
     name: build
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -146,15 +194,45 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [quality, test, build, e2e, lighthouse]
+    needs: [changes, quality, test, build, e2e, lighthouse]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Fail unless every job succeeded
+      - name: Fail unless every job that should run succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          ALWAYS: ${{ needs.changes.result }} ${{ needs.quality.result }}
+          CODE: ${{ needs.test.result }} ${{ needs.build.result }} ${{ needs.e2e.result }} ${{ needs.lighthouse.result }}
         run: |
-          echo "Job results: $RESULTS"
-          for result in $RESULTS; do
+          echo "Docs only: $DOCS_ONLY. Always: $ALWAYS. Code: $CODE"
+          expected=success
+          if [ "$DOCS_ONLY" = true ]; then expected=skipped; fi
+          for result in $ALWAYS; do
             [ "$result" = success ] || exit 1
           done
+          for result in $CODE; do
+            [ "$result" = "$expected" ] || exit 1
+          done
+
+  # Skipped for docs-only changes: the site would be identical.
+  go-live:
+    name: go-live
+    needs: [changes, ci-ok]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Never forced, so git refuses to replace a newer live version with an older one.
+      - name: Move the production branch to this commit
+        run: |
+          live=refs/remotes/origin/production
+          if git rev-parse --verify --quiet "$live" && git merge-base --is-ancestor HEAD "$live"; then
+            echo "This commit, or a newer one, is already live."
+            exit 0
+          fi
+          git push origin HEAD:refs/heads/production
