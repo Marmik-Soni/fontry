@@ -4,7 +4,11 @@
 
 const VERTEX = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
-const FRAGMENT = `precision highp float;
+const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 R;uniform float T;uniform float D;uniform float E;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*f*(f*(f*6.-15.)+10.);
@@ -15,6 +19,9 @@ vec3 ramp(float f){f=fract(f);
  float x=f*2.;if(x>1.)x=2.-x; /* there and back so the loop is seamless */
  vec3 c=mix(c0,c1,smoothstep(0.,.2,x));c=mix(c,c2,smoothstep(.2,.4,x));c=mix(c,c3,smoothstep(.4,.6,x));c=mix(c,c4,smoothstep(.6,.8,x));return mix(c,c5,smoothstep(.8,1.,x));}
 /* One ribbon of light: a soft band along a wave that bends, twists and travels. */
+/* Soft ceiling: unchanged below k, then eases into 1 instead of clipping, so no hard contour lines. */
+float knee(float x,float k){return x<k?x:k+(1.-k)*(1.-exp(-(x-k)/(1.-k)));}
+vec3 knee3(vec3 c){return vec3(knee(c.r,.92),knee(c.g,.92),knee(c.b,.92));}
 float band(vec2 p,float t,float k,float w){
  float y=.32*sin(p.x*1.3*k+t*.55)+.16*sin(p.x*2.6-t*.4*k+1.7)+.08*sin(p.x*4.1+t*.7);
  float d=p.y-y;float wid=w*(.75+.5*sin(p.x*1.7+t*.3*k));
@@ -31,7 +38,7 @@ void main(){
  vec2 s2=s*vec2(.8,1.1)+vec2(.6,-.5);
  float b1=band(s,t,1.,.36)+band(s,t,1.,.9)*.35;
  float b2=(band(s2,t+11.,.8,.3)+band(s2,t+11.,.8,.8)*.3)*.85;
- float I=clamp(b1+b2,0.,1.);
+ float I=knee(b1+b2,.9);
  /* Entry (E: 0 -> 1): the ribbons drift in from the top-right and bottom-left corners. A soft,
     liquid-edged reveal travels along that diagonal towards the middle while the light fades up. */
  vec2 a=R/min(R.x,R.y);
@@ -40,9 +47,12 @@ void main(){
  I*=smoothstep(front-.55,front+.25,u+(q.y-.5)*.6)*smoothstep(0.,.5,E+.15);
  float base=q.x*.5+t*.025;
  vec3 col=(ramp(base+s.x*.18)*b1+ramp(base+s2.x*.18+.33)*b2)/max(b1+b2,1e-3);
- col+=vec3(1.,.88,.9)*pow(clamp(b1+b2,0.,1.),4.)*.12;  /* soft hot core */
+ col+=vec3(1.,.88,.9)*pow(I,4.)*.12;  /* soft hot core */
  vec3 bg=mix(vec3(1.),vec3(.027,.024,.043),D);        /* D eases 0 (white) -> 1 (dark) */
- gl_FragColor=vec4(mix(bg,col,mix(pow(I,.9)*.95,I,D)),1.);}
+ vec3 o=knee3(mix(bg,col,mix(pow(I,.9)*.95,I,D)));
+ /* about half a step of 8-bit noise: hides banding, invisible otherwise */
+ o+=(h(gl_FragCoord.xy+fract(T)*61.)-.5)/255.;
+ gl_FragColor=vec4(o,1.);}
 `;
 
 /** Smoothstep easing, 0 -> 1. */
@@ -56,7 +66,11 @@ export interface Ribbon {
    * freezes for it. Ask each frame: 'pending' until it can draw, then 'ready' (or 'failed').
    */
   status(): 'pending' | 'ready' | 'failed';
-  resize(width: number, height: number): void;
+  /**
+   * Sizes the canvas to a pixel budget: the ribbon is pure blur, so it looks the same drawn
+   * small and stretched. quality (0..1) shrinks it further when frames run slow.
+   */
+  resize(width: number, height: number, quality?: number): void;
   /**
    * Draws one frame. Time is in seconds; dark eases 0 (white page) -> 1 (dark page);
    * entry eases 0 (nothing yet) -> 1 (the full ribbon, arrived from two corners).
@@ -67,6 +81,8 @@ export interface Ribbon {
 // KHR_parallel_shader_compile: lets the driver compile off the main thread.
 const COMPLETION_STATUS_KHR = 0x91_b1;
 const COMPILE_WAIT_MS = 1500;
+// About 0.8 million pixels on any screen: 1192 x 671 on a 1440p monitor, 3/4 size on a phone.
+const PIXEL_BUDGET = 800_000;
 
 export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
   // low-power: a gradient never needs the big GPU, and waking it up on a dual-GPU laptop
@@ -147,9 +163,8 @@ export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
       }
       return state;
     },
-    resize(width, height) {
-      // Pure blur, so 3/4 resolution looks identical and saves power. Capped at 1600 px.
-      const scale = Math.min(0.75, 1600 / Math.max(width, 1));
+    resize(width, height, quality = 1) {
+      const scale = Math.min(0.75, Math.sqrt(PIXEL_BUDGET / Math.max(width * height, 1))) * quality;
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       size = [canvas.width, canvas.height];
