@@ -42,17 +42,20 @@ test('nothing scrolls sideways on a 320px screen', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('the poster corners sit in the bottom corners', async ({ page }) => {
+test('"Coming soon 2027" sits bottom-left and the theme toggle bottom-right', async ({ page }) => {
   await blockGoogleFonts(page);
   await page.goto('/');
   const viewport = page.viewportSize();
   const footer = page.getByRole('contentinfo');
   const soon = await footer.getByText('Coming soon').boundingBox();
   const year = await footer.getByText('2027').boundingBox();
-  expect(soon && year && viewport).toBeTruthy();
-  if (!soon || !year || !viewport) return;
+  const toggle = await footer.getByRole('button').boundingBox();
+  expect(soon && year && toggle && viewport).toBeTruthy();
+  if (!soon || !year || !toggle || !viewport) return;
   expect(soon.x).toBeLessThan(viewport.width / 4);
-  expect(year.x + year.width).toBeGreaterThan((viewport.width * 3) / 4);
+  expect(year.x).toBeGreaterThan(soon.x + soon.width);
+  expect(year.x).toBeLessThan(viewport.width / 2);
+  expect(toggle.x + toggle.width).toBeGreaterThan((viewport.width * 3) / 4);
   expect(soon.y).toBeGreaterThan(viewport.height * 0.85);
   expect(Math.abs(soon.y - year.y)).toBeLessThan(1);
 });
