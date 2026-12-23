@@ -1,4 +1,4 @@
-# Git hooks (docs/architecture.md section 10). Installed by `pnpm install`.
+# Git hooks (CONTRIBUTING.md). Installed by `pnpm install`.
 
 pre-commit:
   parallel: true

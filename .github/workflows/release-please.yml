@@ -1,5 +1,5 @@
 # Opens and updates the release PR, and tags a GitHub release when it merges
-# (docs/architecture.md section 10).
+# (CONTRIBUTING.md).
 name: Release
 
 on:

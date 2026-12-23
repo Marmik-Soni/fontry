@@ -1,4 +1,4 @@
-// Renders the text layer of the Open Graph image (docs/architecture.md section 3).
+// Renders the text layer of the Open Graph image (docs/landing.md).
 // Run: node scripts/og-text.ts <out.png>, then python3 scripts/og/og_image.py <out.png>.
 // Uses the committed Instrument Serif files, so no network is needed.
 import { readFile } from 'node:fs/promises';

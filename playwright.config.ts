@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// docs/architecture.md section 10: end-to-end in 3 engines plus iPhone and Pixel emulation.
+// docs/quality.md: end-to-end in 3 engines plus iPhone and Pixel emulation.
 // The built site is served by wrangler, so tests hit the same 404 and redirect rules as production.
 const port = 8787;
 

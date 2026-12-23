@@ -6,7 +6,7 @@ import type { Config } from '@react-router/dev/config';
 
 import { SITE_URL } from './src/site.ts';
 
-// docs/architecture.md section 3: no server, public pages pre-built to static HTML.
+// docs/pages.md: no server, public pages pre-built to static HTML.
 // The catch-all route is pre-rendered at /404, then moved to the root 404.html that
 // Cloudflare serves with a real 404 status (not_found_handling: "404-page").
 export default {
@@ -20,7 +20,7 @@ export default {
     await rmdir(path.join(client, '404'));
     // Cloudflare serves 404.html for unknown paths, so the SPA fallback is never used.
     await rm(path.join(client, '__spa-fallback.html'));
-    // Section 11: allow exactly the inline scripts the pre-built pages carry.
+    // docs/hosting.md: allow exactly the inline scripts the pre-built pages carry.
     const pages = (await readdir(client, { recursive: true })).filter((f) => f.endsWith('.html'));
     const html = await Promise.all(pages.map((page) => readFile(path.join(client, page), 'utf8')));
     const hashes = new Set<string>();
@@ -35,7 +35,7 @@ export default {
       headersFile,
       headers.replaceAll('__INLINE_SCRIPT_HASHES__', [...hashes].join(' ')),
     );
-    // Section 3: every crawler is welcome, AI ones included. Only public pages go in the sitemap.
+    // docs/pages.md: every crawler is welcome, AI ones included. Only public pages go in the sitemap.
     await writeFile(
       path.join(client, 'robots.txt'),
       `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,

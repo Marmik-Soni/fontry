@@ -1,4 +1,4 @@
-# Builds public/og.jpg (docs/architecture.md section 3): the approved OG look, two corner
+# Builds public/og.jpg (docs/landing.md): the approved OG look, two corner
 # glows of warped-noise liquid mesh with grain, under the text layer from scripts/og-text.ts
 # multiplied in (tinted ink).
 # Same seeds as the approved image, so the glows match it exactly.

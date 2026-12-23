@@ -2,11 +2,11 @@
 
 Each file is made once and committed. All three fonts are under the SIL Open Font License 1.1; the licences sit next to the files.
 
-| File                             | Family name         | Used for                                    |
-| -------------------------------- | ------------------- | ------------------------------------------- |
-| `inter-ui.woff2`                 | `fy-ui`             | App chrome (docs/architecture.md section 8) |
-| `instrument-serif-regular.woff2` | `fy-brand`          | The "Fontry" wordmark                       |
-| `instrument-serif-italic.woff2`  | `fy-brand` (italic) | The "Feel the fonts." tagline               |
+| File                             | Family name         | Used for                      |
+| -------------------------------- | ------------------- | ----------------------------- |
+| `inter-ui.woff2`                 | `fy-ui`             | App chrome (docs/ui.md)       |
+| `instrument-serif-regular.woff2` | `fy-brand`          | The "Fontry" wordmark         |
+| `instrument-serif-italic.woff2`  | `fy-brand` (italic) | The "Feel the fonts." tagline |
 
 Sources: `ofl/inter/Inter[opsz,wght].ttf` (4.001) and `ofl/instrumentserif/InstrumentSerif-{Regular,Italic}.ttf` (1.000) from [google/fonts](https://github.com/google/fonts).
 

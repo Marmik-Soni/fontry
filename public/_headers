@@ -1,4 +1,4 @@
-# Cloudflare Workers static assets headers (docs/architecture.md section 11).
+# Cloudflare Workers static assets headers (docs/hosting.md).
 # The script hash placeholder is replaced at build with the hashes of the pre-built pages'
 # inline scripts (react-router.config.ts), so no other inline script can run.
 

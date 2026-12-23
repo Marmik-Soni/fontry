@@ -1,4 +1,4 @@
-# CI for every pull request and every push to main (docs/architecture.md section 10).
+# CI for every pull request and every push to main (docs/quality.md).
 # Branch protection needs one check from here: "ci-ok", which passes only when every job that
 # should run passes. Docs-only changes run just the format check.
 # On main, a pass moves the "production" branch forward, and Cloudflare deploys that branch.

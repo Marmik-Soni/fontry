@@ -1,6 +1,6 @@
 // Checks that a commit message or PR title is a scoped Conventional Commit:
 //   type(scope): summary
-// Types and scopes come from docs/architecture.md section 10.
+// Types and scopes come from CONTRIBUTING.md.
 //
 // Usage:
 //   node scripts/check-commit-msg.ts --file .git/COMMIT_EDITMSG   (lefthook commit-msg)
@@ -78,7 +78,7 @@ function main(args: string[]): number {
   console.error('Commit message check failed:\n');
   for (const error of errors) console.error(`  - ${error}`);
   console.error('\nExample:\n\n  feat(editor): add Shift+Enter line break\n');
-  console.error('See "Commits and releases" in docs/architecture.md.');
+  console.error('See "Commits" in CONTRIBUTING.md.');
   return 1;
 }
 
