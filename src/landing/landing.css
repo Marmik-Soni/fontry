@@ -128,11 +128,12 @@ html.dark .ribbon[data-fallback] {
   white-space: pre;
 }
 
+/* Centred, then nudged so every font sits on the brand's baseline (--wm-shift, set per font). */
 .wm-word {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% + var(--wm-shift, 0) * var(--wm-size)));
 }
 
 .wm-letter {

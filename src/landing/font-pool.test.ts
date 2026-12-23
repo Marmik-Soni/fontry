@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { POOL, fitScale, fontCssUrl, parseFontFaces, privateFamily, shuffled } from './font-pool';
+import {
+  POOL,
+  baselineShift,
+  fitScale,
+  fontCssUrl,
+  parseFontFaces,
+  privateFamily,
+  shuffled,
+} from './font-pool';
 
 describe('font pool', () => {
-  it('has 32 different fonts', () => {
-    expect(new Set(POOL).size).toBe(32);
+  it('has 12 different fonts', () => {
+    expect(new Set(POOL).size).toBe(12);
   });
 
   it('asks Google Fonts for a tiny subset of one font per request', () => {
@@ -47,11 +55,24 @@ describe('font pool', () => {
     expect(parseFontFaces('')).toEqual([]);
   });
 
-  it('scales each font to the width of the brand word, within limits', () => {
-    const brand = { width: 226, height: 100 };
-    expect(fitScale(brand, { width: 452, height: 80 })).toBeCloseTo(0.5);
-    // A narrow, tall face is capped by height so it never towers over the tagline.
-    expect(fitScale(brand, { width: 113, height: 100 })).toBeCloseTo(1.15);
-    expect(fitScale(brand, { width: 0, height: 0 })).toBe(1);
+  it('gives every font the brand capital height, but caps very wide faces', () => {
+    const brand = { cap: 70, width: 226, ascent: 92, descent: 24 };
+    // A face with smaller capitals is scaled up until they match.
+    expect(fitScale(brand, { cap: 56, width: 200, ascent: 90, descent: 20 })).toBeCloseTo(1.25);
+    // A very wide face is held to 1.3 times the brand width instead.
+    expect(fitScale(brand, { cap: 70, width: 400, ascent: 90, descent: 20 })).toBeCloseTo(
+      0.7345,
+      3,
+    );
+    expect(fitScale(brand, { cap: 0, width: 0, ascent: 0, descent: 0 })).toBe(1);
+  });
+
+  it('moves each font onto the brand baseline', () => {
+    const brand = { cap: 70, width: 226, ascent: 92, descent: 24 };
+    expect(baselineShift(brand, brand, 1)).toBe(0);
+    // Taller ascent sits its baseline lower on a centred line, so it moves up (negative).
+    expect(baselineShift(brand, { cap: 70, width: 226, ascent: 110, descent: 24 }, 1)).toBeCloseTo(
+      -0.09,
+    );
   });
 });

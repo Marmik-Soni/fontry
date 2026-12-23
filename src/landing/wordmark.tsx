@@ -10,19 +10,21 @@ import { type WaveKind, WaveScheduler } from './wave-scheduler';
 // split into spans placed where the font itself puts them (measured from the whole word),
 // so the word lands exactly as the font draws it.
 
-const BRAND: PoolFont = { family: 'fy-brand', scale: 1 };
+const BRAND: PoolFont = { family: 'fy-brand', scale: 1, shift: 0 };
 const RECENT = 4;
 // Fonts start loading once the opening has played (timed from the page load), or at the
 // first hover, whichever comes first. Nothing downloads while the opening animates.
 const LOAD_AFTER_MS = 4300;
-const TIMING: Record<WaveKind, { stagger: number; half: number }> = {
-  hover: { stagger: 30, half: 100 },
-  idle: { stagger: 60, half: 150 },
-};
+// Roll: each letter slides up and out while the new one slides up in, left to right.
+// Idle waves play the same roll, slower.
+const ROLL = { stagger: 32, duration: 300, lag: 40, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' };
+const PACE: Record<WaveKind, number> = { hover: 1, idle: 1.6 };
 
 function wordStyle(element: HTMLElement, font: PoolFont) {
   element.style.fontFamily = `"${font.family}", var(--font-brand)`;
   element.style.fontSize = `calc(var(--wm-size) * ${font.scale.toFixed(3)})`;
+  // Same baseline for every font (see baselineShift); the CSS centring reads this.
+  element.style.setProperty('--wm-shift', font.shift.toFixed(4));
 }
 
 /** Spans for each letter of the word in `font`, placed at the positions the font gives them. */
@@ -68,9 +70,12 @@ export function Wordmark() {
     const recent: string[] = [];
     let current = BRAND;
 
+    // The brand font is part of the rotation, so even with one font downloaded there is
+    // always somewhere to go: hover spam keeps rolling instead of stalling on one font.
     const pick = () => {
-      let options = ready.filter((f) => f.family !== current.family && !recent.includes(f.family));
-      if (options.length === 0) options = ready.filter((f) => f.family !== current.family);
+      const all = [BRAND, ...ready].filter((f) => f.family !== current.family);
+      let options = all.filter((f) => !recent.includes(f.family));
+      if (options.length === 0) options = all;
       const next = options[Math.floor(Math.random() * options.length)];
       if (next) {
         recent.push(next.family);
@@ -83,29 +88,31 @@ export function Wordmark() {
       const next = pick();
       if (!next) return;
       if (!reduced) {
-        const { stagger, half } = TIMING[kind];
+        const pace = PACE[kind];
+        const stagger = ROLL.stagger * pace;
+        const duration = ROLL.duration * pace;
+        const { easing } = ROLL;
         const out = letters(box, current);
         const into = letters(box, next);
         box.append(...out, ...into);
         word.style.visibility = 'hidden';
-        const blur = 'blur(0.03em)';
         const animations = [
           ...out.map((span, i) =>
             span.animate(
               [
-                { opacity: 1, transform: 'none', filter: 'none' },
-                { opacity: 0, transform: 'translateY(-0.04em)', filter: blur },
+                { opacity: 1, transform: 'none' },
+                { opacity: 0, transform: 'translateY(-0.5em)' },
               ],
-              { duration: half, delay: i * stagger, easing: 'ease-in', fill: 'forwards' },
+              { duration, delay: i * stagger, easing, fill: 'forwards' },
             ),
           ),
           ...into.map((span, i) =>
             span.animate(
               [
-                { opacity: 0, transform: 'translateY(0.04em)', filter: blur },
-                { opacity: 1, transform: 'none', filter: 'none' },
+                { opacity: 0, transform: 'translateY(0.5em)' },
+                { opacity: 1, transform: 'none' },
               ],
-              { duration: half, delay: i * stagger + half, easing: 'ease-out', fill: 'both' },
+              { duration, delay: i * stagger + ROLL.lag * pace, easing, fill: 'both' },
             ),
           ),
         ];

@@ -1,57 +1,40 @@
-// The fonts the wordmark cycles through. A draft: Marmik picks the final list later.
+// The fonts the wordmark cycles through: one or two for each kind of person choosing type.
 // Each one loads from Google Fonts as a tiny subset holding only the letters of "Fontry".
+// An entry is a css2 family spec, so a font can ask for one weight or optical size.
 
 export const WORD = 'Fontry';
 
 export const POOL = [
-  // Loud display
-  'Shrikhand',
-  'Bagel Fat One',
-  'Rampart One',
-  'Rubik Glitch',
-  'Climate Crisis',
-  'Bungee Shade',
-  'Silkscreen',
-  'Nabla',
-  // High-contrast serif
+  // Editorial
   'Playfair Display',
-  'DM Serif Display',
   'Bodoni Moda',
   'Fraunces',
-  'Gloock',
-  // Grotesk and geometric sans
-  'Space Grotesk',
-  'Syne',
-  'Unbounded',
-  'Bricolage Grotesque',
-  'Archivo Black',
   // Condensed
   'Bebas Neue',
-  'Anton',
-  // Mono
-  'Space Mono',
+  // Blackletter
+  'Grenze Gotisch',
+  // Pixel
+  'Pixelify Sans',
+  // Colour (COLRv1: brings its own colours)
+  'Kalnia Glaze',
+  // Ink traps: they show at a small optical size and a heavy weight
+  'Bricolage Grotesque:opsz,wght@12,800',
+  // Corporate and documents
+  'Source Serif 4',
+  // UI and product
+  'Geist:wght@500',
+  'Syne:wght@600',
+  // Developers
   'JetBrains Mono',
-  'Major Mono Display',
-  // Slab
-  'Zilla Slab',
-  'Roboto Slab',
-  // Rounded
-  'Fredoka',
-  'Nunito',
-  // Script and hand
-  'Pacifico',
-  'Caveat',
-  'Dancing Script',
-  // Display oddities
-  'Monoton',
-  'UnifrakturMaguntia',
 ] as const;
 
 export interface PoolFont {
   /** Private family name, `fy-g-<slug>`, so an installed copy can never stand in. */
   family: string;
-  /** Font-size multiplier that makes the word fill about the same box as Instrument Serif. */
+  /** Font-size multiplier that gives the word the same capital height as Instrument Serif. */
   scale: number;
+  /** Vertical nudge, in wordmark sizes, that puts the word on the brand's baseline. */
+  shift: number;
 }
 
 export function privateFamily(name: string) {
@@ -82,25 +65,43 @@ export function parseFontFaces(css: string): { name: string; url: string }[] {
   return faces;
 }
 
-/** Same width as the brand word, but never taller than it by more than 15%. */
-export function fitScale(
-  brand: { width: number; height: number },
-  font: { width: number; height: number },
-) {
-  if (font.width <= 0 || font.height <= 0) return 1;
-  const byWidth = brand.width / font.width;
-  const byHeight = (brand.height * 1.15) / font.height;
-  return Math.min(Math.max(Math.min(byWidth, byHeight), 0.4), 2.5);
+/** What the wordmark needs to know about a font, measured at 100px. */
+export interface WordMetrics {
+  /** Height of the capital F. */
+  cap: number;
+  width: number;
+  /** The font's ascent and descent, which decide where its baseline sits in a line. */
+  ascent: number;
+  descent: number;
 }
 
-function measure(family: string) {
+/**
+ * Every font gets the brand's capital height, so the word never looks bigger or smaller,
+ * but never more than 1.3 times the brand's width, so wide faces still fit.
+ */
+export function fitScale(brand: WordMetrics, font: WordMetrics) {
+  if (font.cap <= 0 || font.width <= 0) return 1;
+  return Math.min(brand.cap / font.cap, (1.3 * brand.width) / font.width);
+}
+
+/**
+ * The word is centred on its line, and where the baseline lands depends on the font's ascent
+ * and descent. This is how far to move it, in wordmark sizes, to sit on the brand's baseline.
+ */
+export function baselineShift(brand: WordMetrics, font: WordMetrics, scale: number) {
+  return (brand.ascent - brand.descent - scale * (font.ascent - font.descent)) / 200;
+}
+
+function measure(family: string): WordMetrics {
   const context = document.createElement('canvas').getContext('2d');
-  if (!context) return { width: 0, height: 0 };
+  if (!context) return { cap: 0, width: 0, ascent: 0, descent: 0 };
   context.font = `100px "${family}"`;
-  const metrics = context.measureText(WORD);
+  const word = context.measureText(WORD);
   return {
-    width: metrics.width,
-    height: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent,
+    cap: context.measureText('F').actualBoundingBoxAscent,
+    width: word.width,
+    ascent: word.fontBoundingBoxAscent ?? 0,
+    descent: word.fontBoundingBoxDescent ?? 0,
   };
 }
 
@@ -138,11 +139,7 @@ export async function loadPool(
   }
 }
 
-async function loadOne(
-  name: string,
-  brand: { width: number; height: number },
-  signal: AbortSignal,
-) {
+async function loadOne(name: string, brand: WordMetrics, signal: AbortSignal) {
   const response = await fetch(fontCssUrl(name), { signal });
   if (!response.ok) throw new Error(`css ${response.status}`);
   const face = parseFontFaces(await response.text())[0];
@@ -151,7 +148,9 @@ async function loadOne(
   const font = new FontFace(family, `url(${face.url})`, { display: 'block' });
   await font.load();
   document.fonts.add(font);
-  return { family, scale: fitScale(brand, measure(family)) };
+  const metrics = measure(family);
+  const scale = fitScale(brand, metrics);
+  return { family, scale, shift: baselineShift(brand, metrics, scale) };
 }
 
 /** Waits for a quiet moment on the main thread (or a short pause where that is unsupported). */
