@@ -547,6 +547,10 @@ feat(editor): add Shift+Enter line break
   4. Playwright end-to-end, sharded.
   5. axe and Lighthouse CI.
   6. On failure, the Playwright report is uploaded.
+- **Docs-only changes** (`docs/`, `LICENSE`, and Markdown outside `src/` and `public/`) run only the format check.
+- **On every push to `main`,** the same jobs run again. When they pass, the `go-live` job moves the `production` branch to that commit, and Cloudflare deploys it (section 11).
+  - A newer push cancels the run before it. The new run is compared with what is live, so it covers every change that isn't live yet.
+  - `production` only moves forward, never back to an older commit. Only CI pushes to it.
 - **Weekly:** the Google Fonts list refresh (section 7).
 - **Dependencies:** Renovate, with a weekly grouped PR, the 24-hour release-age rule, and no automerge.
 - **`main` is protected** (repository ruleset "Protect main"):
@@ -566,7 +570,7 @@ feat(editor): add Shift+Enter line break
   - Vercel Hobby was rejected: it pauses a project for 30 days after 1M requests or 100 GB in a month, and a viral launch could hit that.
   - Workers was chosen over Pages because it's Cloudflare's direction for new projects.
 - **Requirement:** the production domain's DNS must be on Cloudflare.
-- **Deploys:** Workers Builds (Git integration). Every PR gets a preview URL, and merging to `main` deploys production. The deploy command also pings IndexNow.
+- **Deploys:** Workers Builds (Git integration). Every PR gets a preview URL. The production branch in Cloudflare is `production`, not `main`: CI moves it once the tests on `main` pass (section 10). The deploy command also pings IndexNow.
 - **`wrangler.jsonc`** (wrangler 4.173.1):
   - `assets.directory` = the build output.
   - `not_found_handling: "404-page"`.
