@@ -16,6 +16,12 @@ const SPEED = 1.25;
 // GPU can actually draw if that is later, so a slow shader compile never skips part of it.
 const ENTRY_DELAY_MS = 100;
 const ENTRY_GROW_MS = 4200;
+// Adaptive resolution: watch 30 frames (once the first load has settled) and shrink the
+// canvas when the typical one is slower than about 22 fps.
+const SETTLE_MS = 1500;
+const SAMPLE_FRAMES = 30;
+const SLOW_FRAME_MS = 45;
+const MIN_QUALITY = 0.5;
 // Time constant of the light/dark fade of the gradient, about a second in all.
 const DARK_EASE_S = 0.26;
 
@@ -100,7 +106,11 @@ export function Ribbon() {
     // Without a GPU every frame would load the CPU, so it holds still like reduced motion.
     const still = ribbon.software || matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still) canvas.dataset['still'] = '';
-    const resize = () => ribbon.resize(window.innerWidth, window.innerHeight);
+    // Drops when frames run slow (see tick), so a weak GPU still gets a smooth ribbon.
+    let quality = 1;
+    const gaps: number[] = [];
+    let settleUntil = 0;
+    const resize = () => ribbon.resize(window.innerWidth, window.innerHeight, quality);
     resize();
 
     let frame = 0;
@@ -119,6 +129,20 @@ export function Ribbon() {
       ribbon.draw(clock, dark, entry(now));
       canvas.dataset['ready'] = '';
     };
+    // The loop aims for 30 fps. If the typical frame over the last second takes much longer,
+    // the GPU is struggling: draw fewer pixels (down to half size), never more.
+    const adapt = (now: number, gap: number) => {
+      if (settleUntil === 0) settleUntil = now + SETTLE_MS;
+      if (now < settleUntil || gap > 250) return;
+      gaps.push(gap);
+      if (gaps.length < SAMPLE_FRAMES) return;
+      const typical = gaps.toSorted((a, b) => a - b)[SAMPLE_FRAMES >> 1] ?? 0;
+      gaps.length = 0;
+      if (typical > SLOW_FRAME_MS && quality > MIN_QUALITY) {
+        quality = Math.max(MIN_QUALITY, quality * 0.8);
+        resize();
+      }
+    };
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       // Until the shader has compiled in the background, there is nothing to draw yet.
@@ -134,7 +158,9 @@ export function Ribbon() {
         return;
       }
       if (now - last < FRAME_MS) return;
+      const gap = now - last;
       last = now;
+      if (!still) adapt(now, gap);
       const seconds = (now - previous) / 1000;
       previous = now;
       if (!still) clock += seconds * SPEED;
