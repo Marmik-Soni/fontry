@@ -150,7 +150,7 @@ html.dark .ribbon[data-fallback] {
   transition: color 0.9s ease;
 }
 
-/* Poster corners: "Coming soon 2027" bottom-left, the theme toggle bottom-right. */
+/* Poster corners: "Coming soon" bottom-left, the theme toggle bottom-right. */
 .landing-corners {
   display: flex;
   gap: 0.4em;

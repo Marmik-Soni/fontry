@@ -38,7 +38,7 @@ it('shows the tagline and the poster corners, and nothing to type into', () => {
   act(() => root.render(<Landing />));
   expect(container.textContent).toContain('Feel the fonts.');
   const corners = [...container.querySelectorAll('footer p')].map((p) => p.textContent);
-  expect(corners).toEqual(['Coming soon', '2027']);
+  expect(corners).toEqual(['Coming soon']);
   expect(container.querySelector('a')).toBeNull();
   expect(container.querySelector('form, input, textarea')).toBeNull();
   // The only button is the light/dark toggle.
