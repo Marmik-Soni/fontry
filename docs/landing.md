@@ -12,7 +12,7 @@ What `/` shows today, and how it hands over to the canvas once that ships.
 - **Opening:** the ribbons drift in from the top-right and bottom-left corners: a soft, liquid-edged reveal travels along that diagonal to the middle over about 4 s while the light fades up.
 - **Light and dark:** the page opens in the system colour scheme and follows it live. The toggle saves a choice on the device (`localStorage` key `fontry-theme`, readable before the first paint, unlike IndexedDB), and that choice wins from then on. An inline script, hashed into the CSP, sets `html.dark` before the first paint, so there's no flash. Switching fades the gradient, the background and the text over about 1 s. `theme-color` follows the mode.
 - **Text is "tinted ink" in light mode:** near-black (`#2a2a2a` wordmark, `#262626` tagline) with `mix-blend-mode: multiply`, so the ribbon tints the words where it passes under them. The blend turns on only once a fade to light has finished. In dark mode the text is plain white.
-- **Poster corners** replace the footer, on every screen size: "Coming soon 2027" bottom-left and the light/dark toggle ("Dark" / "Light") bottom-right, in small Inter text. There are no social links on the site.
+- **Poster corners** replace the footer, on every screen size: "Coming soon" bottom-left and the light/dark toggle ("Dark" / "Light") bottom-right, in small Inter text. There are no social links on the site.
 - **Share image:** the approved two-glow OG image (`scripts/og/og_image.py`, same seeds), with the text multiplied in as tinted ink. It echoes the opening but does not have to match it.
 
 ## Returning users

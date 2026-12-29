@@ -49,7 +49,6 @@ export default function Landing() {
       </main>
       <footer className="landing-corners">
         <p>Coming soon</p>
-        <p>2027</p>
         <ThemeToggle />
       </footer>
     </div>
